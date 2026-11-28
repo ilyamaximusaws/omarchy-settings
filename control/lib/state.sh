@@ -56,8 +56,8 @@ BAR_STATE_JQ='{
   autoHide: (($cfg.bar.autoHide // false) == true),
   centerAnchor: (($cfg.bar.centerAnchor // "") | tostring),
   launcherIcon: (($cfg.bar.launcherIcon // "") | tostring),
-  dockEnabled: (($cfg.dock.enabled // false) == true),
-  dockAutoHide: (($cfg.dock.autoHide // false) == true),
+  dockEnabled: ((($cfg.dock.enabled // true) == true) and ((($cfg.disabledPlugins // []) | index("omarchy.dock")) == null)),
+  dockAutoHide: (($cfg.dock.autohide // $cfg.dock.autoHide // false) == true),
   # The gear absent from the bar has no entry, and reads as every default.
   gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.twiking.omacontrol") ]
     | (first // {}) | {

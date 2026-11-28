@@ -187,10 +187,19 @@ set_key_apply() {
       edit_shell_json '.bar = ((.bar // {}) | .autoHide = $v)' --argjson v "$value" ;;
     dock-enabled)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
-      edit_shell_json '.dock = ((.dock // {}) | .enabled = $v)' --argjson v "$value" ;;
+      edit_shell_json '
+        .dock = ((.dock // {}) | .enabled = $v)
+        | .disabledPlugins = (
+            if $v then
+              ((.disabledPlugins // []) - ["omarchy.dock"])
+            else
+              (((.disabledPlugins // []) + ["omarchy.dock"]) | unique)
+            end
+          )
+      ' --argjson v "$value" ;;
     dock-autohide)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
-      edit_shell_json '.dock = ((.dock // {}) | .autoHide = $v)' --argjson v "$value" ;;
+      edit_shell_json '.dock = ((.dock // {}) | .autoHide = $v | .autohide = $v)' --argjson v "$value" ;;
     bar-position)
       case $value in
         top|bottom|left|right) omarchy bar position "$value" ;;
