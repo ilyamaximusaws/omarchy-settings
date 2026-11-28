@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Omarchy Settings
+Name[ru]=Настройки Omarchy
+Comment=System and Desktop Settings for Omarchy
+Comment[ru]=Настройки системы и рабочего окружения Omarchy
+Exec=/home/admin/.local/bin/omarchy-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=omarchy;settings;hyprland;theme;display;audio;
+StartupNotify=false

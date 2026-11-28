@@ -1,0 +1,6 @@
+#!/bin/bash
+export PATH="$HOME/.local/bin:$PATH"
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/ryoku/omarchy-baseline.json"
+if command -v ryoku-shell >/dev/null 2>&1; then
+  ryoku-shell theme sync >/dev/null 2>&1 || true
+fi

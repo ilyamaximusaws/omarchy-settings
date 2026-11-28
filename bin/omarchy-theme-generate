@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""
+omarchy-theme-generate — Generate and apply an Omarchy theme from the current
+(or specified) wallpaper using prettyletto/omagen's OKLab + WCAG palette engine.
+
+Usage:
+  omarchy-theme-generate [options]
+
+Options:
+  --image <path>       Wallpaper image path (default: current Omarchy background)
+  --variant <name>     balanced | vibrant | deep | calm | mute | source (default: balanced)
+  --mode <mode>        dark | light | auto (default: dark)
+  --harmony <harmony>  auto | analogous | complementary | triadic | split-complementary | monochromatic (default: auto)
+  --name <slug>        Target theme name/slug under ~/.config/omarchy/themes/ (default: omagen-wallpaper)
+  --preview-json       Only compute and return JSON with all 6 generated variant palettes without applying
+  --no-apply           Write theme directory under ~/.config/omarchy/themes/<name> without running omarchy-theme-set
+"""
+
+import argparse
+import colorsys
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+OMAGEN_BIN = HOME / ".local" / "bin" / "omagen"
+CURRENT_BG_LINK = HOME / ".local" / "state" / "omarchy" / "current" / "background"
+THEMES_DIR = HOME / ".config" / "omarchy" / "themes"
+USER_BG_DIR = HOME / ".config" / "omarchy" / "backgrounds"
+WALLPAPERS_DIR = HOME / "Pictures" / "Wallpapers"
+
+VARIANTS = ("balanced", "vibrant", "deep", "calm", "mute", "source")
+MODES = ("dark", "light", "auto")
+HARMONIES = (
+    "auto",
+    "analogous",
+    "complementary",
+    "triadic",
+    "split-complementary",
+    "monochromatic",
+)
+
+
+def slugify(name: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    return s or "omagen-wallpaper"
+
+
+def parse_toml_kv(path: Path) -> dict:
+    out = {}
+    if not path.is_file():
+        return out
+    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        out[k] = v
+    return out
+
+
+def select_yaru_icon_theme(accent_hex: str) -> str:
+    h_str = accent_hex.lstrip("#")
+    if len(h_str) != 6:
+        return "Yaru-blue"
+    try:
+        r = int(h_str[0:2], 16) / 255.0
+        g = int(h_str[2:4], 16) / 255.0
+        b = int(h_str[4:6], 16) / 255.0
+    except ValueError:
+        return "Yaru-blue"
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    if s < 0.12:
+        return "Yaru-sage"
+    deg = h * 360.0
+    if deg < 18 or deg >= 345:
+        return "Yaru-red"
+    if deg < 42:
+        return "Yaru-wartybrown"
+    if deg < 68:
+        return "Yaru-yellow"
+    if deg < 150:
+        return "Yaru-olive" if s > 0.35 else "Yaru-sage"
+    if deg < 195:
+        return "Yaru-prussiangreen"
+    if deg < 255:
+        return "Yaru-blue"
+    if deg < 305:
+        return "Yaru-purple"
+    return "Yaru-magenta"
+
+
+def resolve_current_wallpaper(explicit_path: str | None) -> Path:
+    if explicit_path:
+        p = Path(explicit_path).expanduser().resolve()
+        if not p.is_file():
+            raise FileNotFoundError(f"Wallpaper file not found: {p}")
+        return p
+    if CURRENT_BG_LINK.exists():
+        p = CURRENT_BG_LINK.resolve()
+        if p.is_file():
+            return p
+    # Fallback: check current theme backgrounds
+    theme_bg_dir = HOME / ".local" / "state" / "omarchy" / "current" / "theme" / "backgrounds"
+    if theme_bg_dir.is_dir():
+        for f in sorted(theme_bg_dir.iterdir()):
+            if f.is_file():
+                return f.resolve()
+    raise FileNotFoundError("Could not determine current Omarchy wallpaper")
+
+
+def cancel_active_omagen_session(env: dict) -> None:
+    active_file = HOME / ".local" / "state" / "omagen" / "active-session.json"
+    if active_file.is_file():
+        try:
+            data = json.loads(active_file.read_text(encoding="utf-8"))
+            sid = data.get("session_id")
+            if sid:
+                subprocess.run(
+                    [str(OMAGEN_BIN), "session", "cancel", sid],
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+        except Exception:
+            pass
+    subprocess.run(
+        [str(OMAGEN_BIN), "cleanup"],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def run_omagen_generation(image: Path, mode: str, harmony: str) -> tuple[str, dict, dict]:
+    env = os.environ.copy()
+    env["OMAGEN_MODE"] = mode
+    cancel_active_omagen_session(env)
+
+    begin_proc = subprocess.run(
+        [str(OMAGEN_BIN), "session", "begin"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if begin_proc.returncode != 0:
+        cancel_active_omagen_session(env)
+        begin_proc = subprocess.run(
+            [str(OMAGEN_BIN), "session", "begin"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    sess = json.loads(begin_proc.stdout)
+    sid = sess["session_id"]
+
+    cmd = [str(OMAGEN_BIN), "generate", sid, str(image)]
+    if harmony and harmony != "auto":
+        cmd.extend(["--harmony", harmony])
+
+    gen_proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    if gen_proc.returncode != 0:
+        subprocess.run(
+            [str(OMAGEN_BIN), "session", "cancel", sid],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        raise RuntimeError(gen_proc.stderr.strip() or "omagen generate failed")
+
+    gen_data = json.loads(gen_proc.stdout)
+    return sid, gen_data, env
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate Omarchy theme from wallpaper via omagen")
+    parser.add_argument("--image", default=None, help="Path to wallpaper image")
+    parser.add_argument("--variant", default="balanced", choices=VARIANTS, help="Palette variant")
+    parser.add_argument("--mode", default="dark", choices=MODES, help="Theme mode (dark/light/auto)")
+    parser.add_argument("--harmony", default="auto", choices=HARMONIES, help="Color harmony")
+    parser.add_argument("--name", default="omagen-wallpaper", help="Target theme name")
+    parser.add_argument("--preview-json", action="store_true", help="Return all 6 variant palettes as JSON")
+    parser.add_argument("--no-apply", action="store_true", help="Do not call omarchy-theme-set after writing")
+    args = parser.parse_args()
+
+    try:
+        wallpaper = resolve_current_wallpaper(args.image)
+    except Exception as e:
+        print(json.dumps({"ok": False, "error": str(e)}))
+        return 1
+
+    sid = None
+    env = os.environ.copy()
+    try:
+        sid, gen_data, env = run_omagen_generation(wallpaper, args.mode, args.harmony)
+        variants_map = {}
+        variants_list = []
+
+        for item in gen_data.get("variants", []):
+            vname = item.get("variant")
+            vpath = Path(item.get("path", ""))
+            colors = parse_toml_kv(vpath / "colors.toml")
+            entry = {
+                "variant": vname,
+                "path": str(vpath),
+                "mode": colors.get("mode", args.mode),
+                "accent": colors.get("accent", ""),
+                "background": colors.get("background", ""),
+                "dark_background": colors.get("dark_background", ""),
+                "darker_background": colors.get("darker_background", ""),
+                "lighter_background": colors.get("lighter_background", ""),
+                "foreground": colors.get("foreground", ""),
+                "selection": colors.get("selection", ""),
+                "muted": colors.get("muted", ""),
+                "red": colors.get("red", ""),
+                "orange": colors.get("orange", ""),
+                "yellow": colors.get("yellow", ""),
+                "green": colors.get("green", ""),
+                "cyan": colors.get("cyan", ""),
+                "blue": colors.get("blue", ""),
+                "magenta": colors.get("magenta", ""),
+                "colors": colors,
+            }
+            variants_map[vname] = entry
+            variants_list.append(entry)
+
+        # Order variants predictably: balanced, vibrant, deep, calm, mute, source
+        ordered_variants = [variants_map[v] for v in VARIANTS if v in variants_map]
+
+        if args.preview_json:
+            print(
+                json.dumps(
+                    {
+                        "ok": True,
+                        "image": str(wallpaper),
+                        "mode": args.mode,
+                        "harmony": args.harmony,
+                        "selectedVariant": args.variant,
+                        "variants": ordered_variants,
+                    }
+                )
+            )
+            return 0
+
+        chosen = variants_map.get(args.variant) or ordered_variants[0]
+        chosen_path = Path(chosen["path"])
+        theme_slug = slugify(args.name)
+        target_dir = THEMES_DIR / theme_slug
+        target_bg_dir = target_dir / "backgrounds"
+
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        target_bg_dir.mkdir(parents=True, exist_ok=True)
+
+        # Copy colors.toml and preview.png
+        shutil.copy2(chosen_path / "colors.toml", target_dir / "colors.toml")
+        if (chosen_path / "preview.png").is_file():
+            shutil.copy2(chosen_path / "preview.png", target_dir / "preview.png")
+
+        # Write matching Yaru icons.theme
+        icon_theme = select_yaru_icon_theme(chosen.get("accent", ""))
+        (target_dir / "icons.theme").write_text(icon_theme + "\n", encoding="utf-8")
+
+        # Put the source wallpaper inside theme/backgrounds/ and user backgrounds/<slug>/
+        bg_filename = wallpaper.name
+        shutil.copy2(wallpaper, target_bg_dir / bg_filename)
+
+        user_theme_bg = USER_BG_DIR / theme_slug
+        user_theme_bg.mkdir(parents=True, exist_ok=True)
+        dest_link = user_theme_bg / bg_filename
+        if dest_link.exists() or dest_link.is_symlink():
+            dest_link.unlink()
+        try:
+            dest_link.symlink_to(wallpaper)
+        except Exception:
+            shutil.copy2(wallpaper, dest_link)
+
+        # Write omagen metadata
+        meta = {
+            "generator": "prettyletto/omagen",
+            "source_image": str(wallpaper),
+            "variant": chosen["variant"],
+            "mode": chosen["mode"],
+            "harmony": args.harmony,
+            "icon_theme": icon_theme,
+        }
+        (target_dir / "omagen.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+    finally:
+        if sid:
+            subprocess.run(
+                [str(OMAGEN_BIN), "session", "cancel", sid],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+    if not args.no_apply:
+        apply_proc = subprocess.run(
+            ["omarchy-theme-set", theme_slug],
+            capture_output=True,
+            text=True,
+        )
+        if apply_proc.returncode != 0:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "error": apply_proc.stderr.strip() or "omarchy-theme-set failed",
+                    }
+                )
+            )
+            return 1
+        # Keep the exact source wallpaper active
+        subprocess.run(
+            ["omarchy-theme-bg-set", str(wallpaper)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "theme": theme_slug,
+                "themeDir": str(target_dir),
+                "image": str(wallpaper),
+                "variant": chosen["variant"],
+                "mode": chosen["mode"],
+                "harmony": args.harmony,
+                "iconTheme": icon_theme,
+                "palette": {
+                    "accent": chosen["accent"],
+                    "background": chosen["background"],
+                    "foreground": chosen["foreground"],
+                    "selection": chosen["selection"],
+                    "muted": chosen["muted"],
+                },
+            }
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

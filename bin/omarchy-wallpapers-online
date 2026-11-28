@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""
+omarchy-wallpapers-online — Search and download wallpapers from Wallhaven API
+directly into ~/Pictures/Wallpapers with cached local thumbnails for QML UI.
+"""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+WALLPAPERS_DIR = HOME / "Pictures" / "Wallpapers"
+THUMB_CACHE_DIR = HOME / ".cache" / "omarchy-settings" / "wallhaven-thumbs"
+CURRENT_THEME_NAME_FILE = HOME / ".local" / "state" / "omarchy" / "current" / "theme.name"
+CURRENT_BG_LINK = HOME / ".local" / "state" / "omarchy" / "current" / "background"
+USER_BG_DIR = HOME / ".config" / "omarchy" / "backgrounds"
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) OmarchySettings/1.0"
+
+
+def current_theme_slug() -> str:
+    if CURRENT_THEME_NAME_FILE.is_file():
+        raw = CURRENT_THEME_NAME_FILE.read_text(encoding="utf-8", errors="ignore").strip().lower()
+        slug = "".join(c if c.isalnum() else "-" for c in raw).strip("-")
+        while "--" in slug:
+            slug = slug.replace("--", "-")
+        if slug:
+            return slug
+    return "default"
+
+
+def fetch_thumb(item: dict) -> str:
+    wid = item.get("id", "")
+    thumbs = item.get("thumbs") or {}
+    turl = thumbs.get("small") or thumbs.get("large") or ""
+    if not wid or not turl:
+        return ""
+    THUMB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    dest = THUMB_CACHE_DIR / f"{wid}.jpg"
+    if dest.is_file() and dest.stat().st_size > 0:
+        return str(dest)
+    try:
+        req = urllib.request.Request(turl, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = resp.read()
+        if data:
+            tmp = dest.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+            return str(dest)
+    except Exception:
+        pass
+    return ""
+
+
+def find_local_wallpaper(wid: str, full_url: str) -> str:
+    WALLPAPERS_DIR.mkdir(parents=True, exist_ok=True)
+    if full_url:
+        fname = os.path.basename(urllib.parse.urlparse(full_url).path)
+        candidate = WALLPAPERS_DIR / fname
+        if candidate.is_file():
+            return str(candidate)
+    if wid:
+        for ext in ("jpg", "png", "jpeg", "webp"):
+            candidate = WALLPAPERS_DIR / f"wallhaven-{wid}.{ext}"
+            if candidate.is_file():
+                return str(candidate)
+    return ""
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    WALLPAPERS_DIR.mkdir(parents=True, exist_ok=True)
+    THUMB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    sorting = args.sorting or "toplist"
+    params = {
+        "categories": "111",
+        "purity": "100",
+        "sorting": sorting,
+        "page": str(max(1, args.page)),
+    }
+    if args.query and args.query.strip():
+        params["q"] = args.query.strip()
+        if sorting == "toplist" and not args.explicit_sorting:
+            params["sorting"] = "relevance"
+    if args.atleast and args.atleast != "any":
+        params["atleast"] = args.atleast
+    if params["sorting"] == "toplist":
+        params["topRange"] = args.top_range or "1M"
+
+    url = "https://wallhaven.cc/api/v1/search?" + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(json.dumps({"ok": False, "error": f"Failed to query Wallhaven: {e}", "items": []}))
+        return 1
+
+    raw_items = payload.get("data") or []
+    meta = payload.get("meta") or {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        thumb_paths = list(pool.map(fetch_thumb, raw_items))
+
+    current_bg = ""
+    if CURRENT_BG_LINK.exists():
+        try:
+            current_bg = str(CURRENT_BG_LINK.resolve())
+        except Exception:
+            pass
+
+    items = []
+    for it, tpath in zip(raw_items, thumb_paths):
+        wid = it.get("id", "")
+        full_url = it.get("path", "")
+        local_path = find_local_wallpaper(wid, full_url)
+        is_current = bool(local_path and current_bg and Path(local_path).resolve() == Path(current_bg))
+        items.append(
+            {
+                "id": wid,
+                "resolution": it.get("resolution", ""),
+                "ratio": it.get("ratio", ""),
+                "file_size": it.get("file_size", 0),
+                "file_type": it.get("file_type", ""),
+                "category": it.get("category", ""),
+                "views": it.get("views", 0),
+                "favorites": it.get("favorites", 0),
+                "url": full_url,
+                "short_url": it.get("short_url", f"https://whvn.cc/{wid}"),
+                "thumb": tpath,
+                "remote_thumb": (it.get("thumbs") or {}).get("small", ""),
+                "colors": it.get("colors") or [],
+                "downloaded": bool(local_path),
+                "local_path": local_path,
+                "current": is_current,
+            }
+        )
+
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "query": args.query or "",
+                "sorting": params["sorting"],
+                "atleast": args.atleast or "",
+                "current_page": meta.get("current_page", args.page),
+                "last_page": meta.get("last_page", 1),
+                "total": meta.get("total", len(items)),
+                "items": items,
+            }
+        )
+    )
+    return 0
+
+
+def cmd_download(args: argparse.Namespace) -> int:
+    WALLPAPERS_DIR.mkdir(parents=True, exist_ok=True)
+    url = (args.url or "").strip()
+    wid = (args.id or "").strip()
+
+    if not url and wid:
+        # Lookup item metadata by ID
+        info_url = f"https://wallhaven.cc/api/v1/w/{urllib.parse.quote(wid)}"
+        try:
+            req = urllib.request.Request(info_url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                info = json.loads(resp.read().decode("utf-8")).get("data") or {}
+                url = info.get("path", "")
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": f"Failed to resolve wallpaper ID {wid}: {e}"}))
+            return 1
+
+    if not url:
+        print(json.dumps({"ok": False, "error": "Missing --url or --id"}))
+        return 1
+
+    fname = os.path.basename(urllib.parse.urlparse(url).path)
+    if not fname:
+        fname = f"wallhaven-{wid or 'download'}.jpg"
+    dest = WALLPAPERS_DIR / fname
+
+    if not dest.is_file() or dest.stat().st_size == 0:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read()
+            if not data:
+                raise RuntimeError("Empty response body")
+            tmp = dest.with_suffix(".part")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": f"Download failed: {e}"}))
+            return 1
+
+    # Symlink into current theme's user backgrounds directory so `omarchy theme bg next` includes it
+    slug = current_theme_slug()
+    theme_bg_dir = USER_BG_DIR / slug
+    theme_bg_dir.mkdir(parents=True, exist_ok=True)
+    link_path = theme_bg_dir / dest.name
+    if not link_path.exists() and not link_path.is_symlink():
+        try:
+            link_path.symlink_to(dest)
+        except Exception:
+            pass
+
+    if args.apply and not args.generate_theme:
+        subprocess.run(["omarchy-theme-bg-set", str(dest)], check=False)
+
+    theme_result = None
+    if args.generate_theme:
+        subprocess.run(["omarchy-theme-bg-set", str(dest)], check=False)
+        gen_cmd = [
+            str(HOME / ".local" / "bin" / "omarchy-theme-generate"),
+            "--image",
+            str(dest),
+            "--variant",
+            args.variant or "balanced",
+            "--mode",
+            args.mode or "dark",
+        ]
+        proc = subprocess.run(gen_cmd, capture_output=True, text=True)
+        try:
+            theme_result = json.loads(proc.stdout)
+        except Exception:
+            theme_result = {"ok": proc.returncode == 0}
+
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "id": wid,
+                "url": url,
+                "local_path": str(dest),
+                "applied": bool(args.apply or args.generate_theme),
+                "generated_theme": theme_result,
+            }
+        )
+    )
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Search and download online wallpapers for Omarchy")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_search = sub.add_parser("search", help="Search wallpapers on Wallhaven")
+    p_search.add_argument("--query", "-q", default="", help="Search query")
+    p_search.add_argument(
+        "--sorting",
+        "-s",
+        default="toplist",
+        choices=("toplist", "hot", "date_added", "random", "relevance", "views", "favorites"),
+    )
+    p_search.add_argument("--explicit-sorting", action="store_true")
+    p_search.add_argument("--atleast", default="1920x1080", help="Minimum resolution (e.g. 1920x1080, 2560x1440, 3840x2160, any)")
+    p_search.add_argument("--top-range", default="1M", choices=("1d", "3d", "1w", "1M", "3M", "6M", "1y"))
+    p_search.add_argument("--page", "-p", type=int, default=1)
+
+    p_dl = sub.add_parser("download", help="Download a wallpaper to ~/Pictures/Wallpapers")
+    p_dl.add_argument("--url", default="", help="Direct full image URL")
+    p_dl.add_argument("--id", default="", help="Wallhaven ID")
+    p_dl.add_argument("--apply", action="store_true", help="Set as current wallpaper after download")
+    p_dl.add_argument("--generate-theme", action="store_true", help="Generate and apply Omarchy theme from this wallpaper")
+    p_dl.add_argument("--variant", default="balanced")
+    p_dl.add_argument("--mode", default="dark")
+
+    args = parser.parse_args()
+    if args.cmd == "search":
+        return cmd_search(args)
+    if args.cmd == "download":
+        return cmd_download(args)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

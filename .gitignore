@@ -1,0 +1,8 @@
+*.o
+*.a
+*.so
+*.test
+hub/backend/ryoku-hub
+wm/hyprland/ryoku-wm-hyprland
+shell/ipc/ryoku-shell
+omagen/omagen

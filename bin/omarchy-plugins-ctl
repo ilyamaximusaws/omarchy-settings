@@ -1,0 +1,515 @@
+#!/usr/bin/env bash
+# omarchy-plugins-ctl — standalone plugin management backend for Omarchy Settings
+# Ports OmaControl's full plugin manager (local git inspection, parallel update
+# checks, plugins.omarchy.org verification & stats, add/update/remove/enable/disable).
+
+set -uo pipefail
+
+HOME_DIR=${HOME:?}
+OMACONTROL_READ_TIMEOUT=${OMACONTROL_READ_TIMEOUT:-5}
+OMACONTROL_READ_MAX=${OMACONTROL_READ_MAX:-4194304}
+OMACONTROL_READ_DRAIN=${OMACONTROL_READ_DRAIN:-1}
+OMACONTROL_FETCH_TIMEOUT="${OMACONTROL_FETCH_TIMEOUT:-30}"
+UPDATE_CACHE="${OMACONTROL_UPDATE_CACHE:-${XDG_CACHE_HOME:-$HOME_DIR/.cache}/omarchy/omacontrol/plugin-updates.json}"
+PLUGIN_DIRECTORY_CACHE="${OMACONTROL_PLUGIN_DIRECTORY:-${XDG_CACHE_HOME:-$HOME_DIR/.cache}/omarchy/omacontrol/plugin-directory.json}"
+PLUGIN_CATALOG_URL="${OMACONTROL_PLUGIN_CATALOG_URL:-https://plugins.omarchy.org/catalog.json}"
+PLUGIN_STATS_URL="${OMACONTROL_PLUGIN_STATS_URL:-https://api.omarchyplugins.com/v1/stats}"
+PLUGIN_DIRECTORY_AUTO_AGE=${OMACONTROL_PLUGIN_DIRECTORY_AUTO_AGE:-86400}
+PLUGIN_DIRECTORY_TIMEOUT=${OMACONTROL_PLUGIN_DIRECTORY_TIMEOUT:-45}
+PLUGIN_CATALOG_MAX=${OMACONTROL_PLUGIN_CATALOG_MAX:-67108864}
+PLUGIN_STATS_MAX=${OMACONTROL_PLUGIN_STATS_MAX:-8388608}
+PLUGIN_DIRECTORY_AGENT="omarchy-settings (+https://omarchy.org)"
+
+die() { echo "omarchy-plugins-ctl: $*" >&2; exit 1; }
+
+read_bounded() {
+  local how=$1 seconds=$2 out pipe reader drain rc
+  shift 2
+  out=$(mktemp) || return 1
+  exec {pipe}> >(exec >/dev/null 2>&1; stdbuf -o0 head -c "$OMACONTROL_READ_MAX" >"$out"; exec cat)
+  reader=$!
+  if [[ $how == err ]]; then
+    timeout "$seconds" "$@" >&"$pipe" 2>&1
+  else
+    timeout "$seconds" "$@" >&"$pipe" 2>/dev/null
+  fi
+  rc=$?
+  exec {pipe}>&-
+  sleep "$OMACONTROL_READ_DRAIN" >/dev/null 2>&1 &
+  drain=$!
+  wait -n "$reader" "$drain" 2>/dev/null
+  kill "$drain" 2>/dev/null
+  head -c "$OMACONTROL_READ_MAX" "$out"
+  rm -f "$out"
+  return "$rc"
+}
+
+capture() {
+  timeout "$OMACONTROL_READ_TIMEOUT" "$@" 2>/dev/null
+}
+
+par_begin() { PAR_DIR=$(mktemp -d) || return 1; }
+par_run() {
+  local name=$1
+  shift
+  ( "$@" >"$PAR_DIR/$name" 2>/dev/null ) &
+}
+par_wait() { wait; }
+par_get() {
+  local file=$PAR_DIR/$1
+  [[ -s $file ]] && head -c "$OMACONTROL_READ_MAX" "$file" && return
+  printf '%s' "${2:-}"
+}
+par_end() {
+  [[ -n ${PAR_DIR:-} ]] && rm -rf "$PAR_DIR"
+  PAR_DIR=""
+}
+
+read_file() {
+  timeout "$OMACONTROL_READ_TIMEOUT" sh -c '
+    exec 3<"$1" || exit 1
+    [ -f /dev/fd/3 ] || exit 1
+    opened=$(stat -Lc "%d:%i" /dev/fd/3 2>/dev/null) || exit 1
+    named=$(stat -Lc "%d:%i" -- "$1" 2>/dev/null) || exit 1
+    [ "$opened" = "$named" ] || exit 1
+    head -c "$2" <&3
+  ' sh "$1" "$OMACONTROL_READ_MAX" 2>/dev/null
+}
+
+emit_json() {
+  local value=$1 fallback=${2:-null}
+  if jq -e . >/dev/null 2>&1 <<<"$value"; then printf '%s' "$value"
+  else printf '%s' "$fallback"; fi
+}
+
+plugin_updates_cache() {
+  read_file "$UPDATE_CACHE" \
+    | jq -c --argjson now "$(date +%s)" '
+        { checkedAt: (.checkedAt // 0),
+          results: (.results // {}),
+          changes: (.changes // {}),
+          versions: (.versions // {}),
+          running: ((.running // {}) | with_entries(select(.value > $now - 600))),
+          last: (.last // {}),
+          adding: (if ((.adding // null) != null and .adding.at > $now - 600)
+                   then .adding else null end),
+          lastAdd: (.lastAdd // null) }' 2>/dev/null && return
+  echo '{"checkedAt":0,"results":{},"changes":{},"versions":{},"running":{},"last":{},"adding":null,"lastAdd":null}'
+}
+
+write_update_cache() {
+  local tmp
+  mkdir -p "$(dirname "$UPDATE_CACHE")" || return 1
+  tmp=$(mktemp "$UPDATE_CACHE.XXXXXX") || return 1
+  cat >"$tmp" || { rm -f "$tmp"; return 1; }
+  [[ -s $tmp ]] || { rm -f "$tmp"; return 1; }
+  mv "$tmp" "$UPDATE_CACHE"
+}
+
+plugins_state() {
+  emit_json "$(capture omarchy plugin list --json | jq -c '[.[] | {
+    id: .id,
+    name: (.name // .id),
+    kinds: (.kinds // []),
+    enabled: (.enabled == true),
+    canDisable: (.canDisable != false),
+    firstParty: (.firstParty // .isFirstParty // false),
+    description: (.description // "")
+  }]' 2>/dev/null)" '[]'
+}
+
+plugin_updates() {
+  local dir="$HOME_DIR/.config/omarchy/plugins"
+  [[ -d $dir ]] || return 0
+  local out
+  out=$(mktemp) || return 1
+
+  { find -L "$dir" -mindepth 1 -maxdepth 1 -type d -not -name '.*' -printf '%f\n' 2>/dev/null | sort |
+    PLUGINS_DIR="$dir" FETCH_TIMEOUT="$OMACONTROL_FETCH_TIMEOUT" xargs -r -P 6 -I{} bash -c '
+      id=$1
+      repo="$PLUGINS_DIR/$id"
+      if [[ ! -d $repo/.git ]]; then
+        printf "%s\t-1\n" "$id"
+      elif [[ $(git -C "$repo" remote get-url origin 2>/dev/null) =~ ^[Hh][Tt][Tt][Pp][Ss]?://[^/]*@ ]]; then
+        printf "%s\t-3\n" "$id"
+      elif GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -oBatchMode=yes}" \
+           timeout "${FETCH_TIMEOUT:-30}" git -C "$repo" fetch -q origin HEAD 2>/dev/null; then
+        printf "%s\t%s\t%s\t%s\n" "$id" \
+          "$(timeout 10 git -C "$repo" rev-list --count HEAD..FETCH_HEAD 2>/dev/null | head -c 32 || echo 0)" \
+          "$(timeout 10 git -C "$repo" log --format=%s -n 3 HEAD..FETCH_HEAD 2>/dev/null \
+             | tr "\t|" "  " | paste -s -d "|" - | head -c 300)" \
+          "$(timeout 10 git -C "$repo" show FETCH_HEAD:manifest.json 2>/dev/null \
+             | head -c 16384 | jq -r ".version // empty" 2>/dev/null \
+             | tr -d "\t\n" | head -c 32)"
+      else
+        printf "%s\t-2\n" "$id"
+      fi' _ {}
+  } | tee "$out"
+
+  jq -Rn --argjson at "$(date +%s)" --argjson prev "$(plugin_updates_cache)" '
+    [inputs | split("\t") | select(length >= 2)] as $rows
+    | ([$rows[] | { key: .[0], value: (.[1] | tonumber) }] | from_entries) as $results
+    | { checkedAt: $at,
+        results: $results,
+        changes: ([$rows[] | select((.[2] // "") != "") | { key: .[0], value: .[2] }] | from_entries),
+        versions: ([$rows[] | select((.[3] // "") != "") | { key: .[0], value: .[3] }] | from_entries),
+        running: (($prev.running // {}) | with_entries(.key as $id | select($results | has($id)))),
+        last: (($prev.last // {}) | with_entries(.key as $id
+                | select(($results | has($id))
+                         and (.value.ok == true or $results[$id] != 0)))) }' \
+    <"$out" 2>/dev/null | write_update_cache
+  rm -f "$out"
+}
+
+url_signed_in() { [[ ${1,,} =~ ^https?://[^/]*@ ]]; }
+
+plugin_update_run() {
+  local id=$1 out rc msg
+  jq -c --arg id "$id" --argjson at "$(date +%s)" \
+    '.running = ((.running // {}) | .[$id] = $at) | .last = ((.last // {}) | del(.[$id]))' \
+    <<<"$(plugin_updates_cache)" 2>/dev/null | write_update_cache
+
+  out=$(omarchy-plugin-update "$id" --yes 2>&1 | tail -c 4096)
+  rc=$?
+
+  msg=$(printf '%s' "$out" | grep -v '^[[:space:]]*$' | tail -n 1 | head -c 400)
+  if [[ -z $msg ]]; then
+    (( rc == 0 )) && msg="Updated." || msg="Update failed."
+  fi
+
+  jq -c --arg id "$id" --argjson ok "$(( rc == 0 ? 1 : 0 ))" --arg msg "$msg" \
+     --argjson at "$(date +%s)" '
+       .running = ((.running // {}) | del(.[$id]))
+       | .last = ((.last // {}) | .[$id] = { ok: ($ok == 1), message: $msg, at: $at })
+       | if $ok == 1 then
+           .results = ((.results // {}) | .[$id] = 0)
+           | .changes = ((.changes // {}) | del(.[$id]))
+         else . end' \
+    <<<"$(plugin_updates_cache)" 2>/dev/null | write_update_cache
+
+  plugin_updates_cache
+  return $rc
+}
+
+plugin_add_run() {
+  local url=$1 enable=${2:-leave} out rc msg id args=()
+  [[ -n $url ]] || die "no git URL given"
+  url_signed_in "$url" && die "leave the sign-in out of the address"
+
+  jq -c --arg url "$url" --argjson at "$(date +%s)" \
+    '.adding = { url: $url, at: $at } | .lastAdd = null' \
+    <<<"$(plugin_updates_cache)" 2>/dev/null | write_update_cache
+
+  args=("$url" --yes)
+  [[ $enable == enable ]] && args+=(--enable)
+  out=$(omarchy-plugin-add "${args[@]}" 2>&1 | tail -c 4096)
+  rc=$?
+
+  if (( rc == 0 )); then
+    id=$(sed -n 's/^Added \([^[:space:]]*\) into .*/\1/p' <<<"$out" | head -n 1)
+    if [[ $enable == enable ]]; then
+      msg="Added ${id:-it} and switched it on."
+    else
+      msg="Added ${id:-it}. It stays off until you switch it on."
+    fi
+  else
+    msg=$(printf '%s' "$out" | grep -v '^[[:space:]]*$' | tail -n 1 | head -c 400)
+    msg=${msg#omarchy-*: }
+    msg=${msg:-Could not add it.}
+  fi
+
+  jq -c --argjson ok "$(( rc == 0 ? 1 : 0 ))" --arg msg "$msg" --argjson at "$(date +%s)" \
+    '.adding = null | .lastAdd = { ok: ($ok == 1), message: $msg, at: $at }' \
+    <<<"$(plugin_updates_cache)" 2>/dev/null | write_update_cache
+
+  plugin_updates_cache
+  return $rc
+}
+
+plugin_add_clear() {
+  jq -c '.lastAdd = null' <<<"$(plugin_updates_cache)" 2>/dev/null | write_update_cache
+  plugin_updates_cache
+}
+
+plugin_git() {
+  capture git -c core.fsmonitor=false --no-replace-objects -C "$path" "$@"
+}
+
+plugin_checkout() {
+  local path=$1 rc listed
+  origin='' head='' pristine=null
+  [[ -e $path/.git ]] || { pristine=false; return 0; }
+  origin=$(plugin_git remote get-url origin)
+  head=$(plugin_git rev-parse --verify -q HEAD)
+  [[ -n $head ]] || return 0
+
+  plugin_git diff --quiet --no-ext-diff --no-textconv HEAD -- >/dev/null
+  rc=$?
+  (( rc == 1 )) && { pristine=false; return 0; }
+  (( rc == 0 )) || return 0
+
+  listed=$(plugin_git ls-files -v) || return 0
+  [[ $'\n'$listed =~ $'\n'[a-zS]' ' ]] && { pristine=false; return 0; }
+
+  listed=$(plugin_git ls-files --others -- ':(glob)**/.gitignore') || return 0
+  [[ -n $listed ]] && { pristine=false; return 0; }
+  listed=$(plugin_git ls-files --others --exclude-per-directory=.gitignore) || return 0
+  [[ -n $listed ]] && pristine=false || pristine=true
+  return 0
+}
+
+plugin_local() {
+  local dir="$HOME_DIR/.config/omarchy/plugins"
+  [[ -d $dir ]] || { echo '{}'; return; }
+
+  local names
+  names=$(capture find -L "$dir" -mindepth 1 -maxdepth 1 -type d -not -name '.*' -printf '%f\n' | sort)
+  [[ -n $names ]] || { echo '{}'; return; }
+
+  local rows name bytes history manifest origin head pristine
+  rows=$(
+    while IFS= read -r name; do
+      [[ -n $name ]] || continue
+      bytes=$(capture du -sbL -- "$dir/$name" | cut -f1 | tr -dc '0-9')
+      history=$(capture du -sbL -- "$dir/$name/.git" | cut -f1 | tr -dc '0-9')
+      manifest=$(capture jq -c '{ id: (.id // ""), version: (.version // ""),
+                                  author: (.author // ""), license: (.license // ""),
+                                  description: (.description // "") }' \
+                   "$dir/$name/manifest.json")
+      [[ -n $manifest ]] || manifest='{}'
+      plugin_checkout "$dir/$name"
+      jq -cn --arg name "$name" --argjson bytes "${bytes:-0}" --argjson history "${history:-0}" \
+        --argjson manifest "$manifest" \
+        --arg origin "$origin" --arg head "$head" --argjson pristine "$pristine" \
+        '$manifest + { id: (if ($manifest.id // "") != "" then $manifest.id else $name end),
+                       bytes: $bytes, gitBytes: $history,
+                       origin: $origin, head: $head, pristine: $pristine }' 2>/dev/null
+    done <<<"$names"
+  )
+
+  emit_json "$(jq -c -s '
+    group_by(.id)
+    | map({ key: .[0].id,
+            value: (if length == 1 then .[0] + { contested: false }
+                    else .[0] + { contested: true, origin: "", head: "", pristine: false,
+                                  bytes: (map(.bytes) | add) } end) })
+    | from_entries' <<<"$rows" 2>/dev/null)" '{}'
+}
+
+plugin_directory_cached() {
+  emit_json "$(read_file "$PLUGIN_DIRECTORY_CACHE" \
+    | jq -c '{ checkedAt: (.checkedAt // 0), ids: (.ids // []), plugins: (.plugins // {}) }' \
+      2>/dev/null)" '{"checkedAt":0,"ids":[],"plugins":{}}'
+}
+
+write_directory_cache() {
+  local tmp
+  mkdir -p "$(dirname "$PLUGIN_DIRECTORY_CACHE")" || return 1
+  tmp=$(mktemp "$PLUGIN_DIRECTORY_CACHE.XXXXXX") || return 1
+  cat >"$tmp" || { rm -f "$tmp"; return 1; }
+  [[ -s $tmp ]] || { rm -f "$tmp"; return 1; }
+  mv "$tmp" "$PLUGIN_DIRECTORY_CACHE"
+}
+
+plugin_directory_refresh() {
+  local ids listed stats merged
+  ids=$(plugins_state | jq -c '[ .[] | .id ]' 2>/dev/null)
+  [[ -n $ids ]] || ids='[]'
+
+  listed=$(curl --compressed -sS -L --max-time "$PLUGIN_DIRECTORY_TIMEOUT" \
+      -A "$PLUGIN_DIRECTORY_AGENT" "$PLUGIN_CATALOG_URL" 2>/dev/null \
+    | head -c "$PLUGIN_CATALOG_MAX" \
+    | jq -c --argjson ids "$ids" '
+        ($ids | map({ key: ., value: true }) | from_entries) as $want
+        | [ .plugins[]
+            | select($want[.id] == true)
+            | { key: .id,
+                value: { author: (.author // ""),
+                         version: (.version // ""),
+                         category: (.category // ""),
+                         license: (.license // ""),
+                         status: (.status // ""),
+                         stars: (.stars // 0),
+                         repo: (.repo // ""),
+                         verified: (.verificationStatus == "verified"),
+                         commit: (.verificationCommit // ""),
+                         verifiedAt: (.verificationCheckedAt // "") } } ]
+        | from_entries' 2>/dev/null)
+
+  [[ -n $listed ]] || { plugin_directory_cached; return; }
+
+  stats=$(curl --compressed -sS -L --max-time "$PLUGIN_DIRECTORY_TIMEOUT" \
+      -A "$PLUGIN_DIRECTORY_AGENT" "$PLUGIN_STATS_URL" 2>/dev/null \
+    | head -c "$PLUGIN_STATS_MAX" \
+    | jq -c --argjson ids "$ids" '
+        ($ids | map({ key: ., value: true }) | from_entries) as $want
+        | (.plugins // {})
+        | with_entries(select($want[.key] == true))
+        | with_entries(.value = { hearts: (.value.hearts // 0),
+                                  views: (.value.views // 0),
+                                  copies: (.value.copies // 0) })' 2>/dev/null)
+  [[ -n $stats ]] || stats='{}'
+
+  merged=$(jq -cn --argjson listed "$listed" --argjson stats "$stats" \
+    --argjson ids "$ids" --argjson at "$(date +%s)" '
+      { checkedAt: $at,
+        ids: $ids,
+        plugins: ($listed | with_entries(.value += ($stats[.key] // {}))) }' 2>/dev/null)
+  [[ -n $merged ]] || { plugin_directory_cached; return; }
+
+  printf '%s\n' "$merged" | write_directory_cache
+  printf '%s' "$merged"
+}
+
+plugin_directory_fetch() {
+  local cached ids at missing
+  cached=$(plugin_directory_cached)
+  ids=$(plugins_state | jq -c '[ .[] | .id ]' 2>/dev/null)
+  [[ -n $ids ]] || ids='[]'
+
+  at=$(jq -r '.checkedAt // 0' <<<"$cached" 2>/dev/null)
+  missing=$(jq -r --argjson ids "$ids" \
+    '(.ids // []) as $known
+     | ([ $ids[] | . as $id | select(($known | index($id)) == null) ] | length)
+       + ([ (.plugins // {})[] | select(has("commit") | not) ] | length)' \
+    <<<"$cached" 2>/dev/null)
+
+  if (( $(date +%s) - ${at:-0} > PLUGIN_DIRECTORY_AUTO_AGE )) || (( ${missing:-0} > 0 )); then
+    plugin_directory_refresh
+  else
+    printf '%s' "$cached"
+  fi
+}
+
+plugin_site() {
+  local id=$1 url
+  url=$(plugin_directory_cached | jq -r --arg id "$id" '.plugins[$id].repo // ""' 2>/dev/null)
+  if [[ -z $url && -d "$HOME_DIR/.config/omarchy/plugins/$id/.git" ]]; then
+    url=$(git -C "$HOME_DIR/.config/omarchy/plugins/$id" remote get-url origin 2>/dev/null || true)
+    if [[ $url =~ ^git@([^:]+):(.+)$ ]]; then
+      url="https://${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
+    fi
+  fi
+  [[ $url == http://* || $url == https://* ]] || die "no page listed for $id"
+  setsid -f xdg-open "$url" >/dev/null 2>&1
+}
+
+plugins_report() {
+  par_begin || { echo '{}'; return; }
+  par_run list plugins_state
+  par_run mine plugin_local
+  par_wait
+  local list mine directory
+  list=$(par_get list '[]')
+  mine=$(par_get mine '{}')
+  par_end
+
+  directory=$(plugin_directory_cached)
+
+  [[ -n $list ]] || list='[]'
+  [[ -n $mine ]] || mine='{}'
+  [[ -n $directory ]] || directory='{}'
+
+  emit_json "$(jq -cn --argjson list "$list" --argjson mine "$mine" \
+    --argjson directory "$directory" '
+      def repository:
+        ascii_downcase
+        | if test("^[a-z][a-z0-9+.-]*://")
+          then sub("^[a-z][a-z0-9+.-]*://(?:[^@/]*@)?(?<host>[^/:]+)(?::[0-9]*)?"; "\(.host)")
+          else sub("^(?:[^@/]*@)?(?<host>[^/:]+):"; "\(.host)/") end
+        | sub("/+$"; "") | sub("\\.git$"; "");
+      def origin_to_https:
+        if test("^https?://") then sub("\\.git$"; "")
+        elif test("^git@[^:]+:.+") then
+          sub("^git@(?<host>[^:]+):(?<path>.+)$"; "https://\(.host)/\(.path)") | sub("\\.git$"; "")
+        else "" end;
+      ($directory.plugins // {}) as $listing
+      | ($directory.ids // []) as $covered
+      | [ $list[]
+          | . as $p
+          | ($mine[$p.id] // {}) as $own
+          | ($listing[$p.id] // null) as $candidate
+          | (($own.origin // "") != "" and ($candidate.repo // "") != "") as $matchable
+          | ($candidate != null
+             and ($p.firstParty == true
+                  or ($matchable and ($own.contested // false | not)
+                      and ($own.origin | repository) == ($candidate.repo | repository))))
+            as $same
+          | (if $same then $candidate else null end) as $entry
+          | (($entry.verified // false) and ($entry.commit // "") != "") as $reviewed
+          | (if $own | has("pristine") then $own.pristine else null end) as $pristine
+          | $p + { version: ($own.version // ""),
+                   author: (if ($own.author // "") != "" then $own.author
+                            else ($entry.author // "") end),
+                   license: (if ($own.license // "") != "" then $own.license
+                             else ($entry.license // "") end),
+                   description: (if ($own.description // "") != "" then $own.description
+                                 else ($p.description // "") end),
+                   bytes: ($own.bytes // 0),
+                   gitBytes: ($own.gitBytes // 0),
+                   listed: ($entry != null),
+                   looked: (($covered | index($p.id)) != null),
+                   elsewhere: ($candidate != null and ($same | not)),
+                   elsewhereReviewed: ($candidate != null and ($same | not)
+                                       and ($candidate.verified // false)),
+                   contested: ($own.contested // false),
+                   matchable: $matchable,
+                   origin: ($own.origin // ""),
+                   reviewed: $reviewed,
+                   reviewedCommit: (if $reviewed then $entry.commit else "" end),
+                   head: ($own.head // ""),
+                   pristine: $pristine,
+                   verified: ($reviewed
+                              and ($p.firstParty == true
+                                   or (($own.head // "") == $entry.commit and $pristine == true))),
+                   verifiedAt: ($entry.verifiedAt // ""),
+                   status: ($entry.status // ""),
+                   category: ($entry.category // ""),
+                   repo: (if ($entry.repo // "") != "" then $entry.repo else (($own.origin // "") | origin_to_https) end),
+                   hearts: ($entry.hearts // null),
+                   views: ($entry.views // null),
+                   copies: ($entry.copies // null),
+                   stars: ($entry.stars // null) } ] as $items
+      | { items: $items,
+          diskBytes: ([ $items[] | .bytes ] | add // 0),
+          installed: ($items | length),
+          on: ([ $items[] | select(.enabled == true) ] | length),
+          directoryAt: ($directory.checkedAt // 0) }')" '{}'
+}
+
+action=${1:-poll}
+id=${2:-}
+
+case "$action" in
+  poll|list) plugins_report ;;
+  updates) plugin_updates ;;
+  updates-cached) plugin_updates_cache ;;
+  directory) plugin_directory_cached ;;
+  directory-fetch) plugin_directory_fetch ;;
+  directory-refresh) plugin_directory_refresh ;;
+  add) plugin_add_run "${2:-}" "${3:-leave}" ;;
+  add-clear) plugin_add_clear ;;
+  enable)
+    [[ -n $id ]] || die "no plugin id given"
+    omarchy plugin enable "$id"
+    ;;
+  disable)
+    [[ -n $id ]] || die "no plugin id given"
+    omarchy plugin disable "$id"
+    ;;
+  update)
+    [[ -n $id ]] || die "no plugin id given"
+    plugin_update_run "$id"
+    ;;
+  remove)
+    [[ -n $id ]] || die "no plugin id given"
+    omarchy-plugin-remove "$id" --yes
+    ;;
+  site)
+    [[ -n $id ]] || die "no plugin id given"
+    plugin_site "$id"
+    ;;
+  *)
+    die "unknown action '$action'"
+    ;;
+esac

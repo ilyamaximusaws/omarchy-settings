@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+export PATH="$HOME/.local/bin:$PATH"
+export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+
+if [[ $# -gt 0 ]]; then
+  case "$1" in
+    --open-section)
+      sec="${2:-}"
+      if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
+        [[ -n "$sec" ]] && qs -c hub ipc call nav open "$sec" >/dev/null 2>&1
+        exit 0
+      fi
+      [[ -n "$sec" ]] && ryoku-hub config set section "$sec" >/dev/null 2>&1 || true
+      exec quickshell -c hub
+      ;;
+    --close)
+      if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
+        qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
+      fi
+      exit 0
+      ;;
+    --toggle)
+      if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
+        qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
+        exit 0
+      fi
+      exec quickshell -c hub
+      ;;
+    *)
+      exec "$HOME/.local/bin/ryoku-hub" "$@"
+      ;;
+  esac
+fi
+
+if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
+  qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
+  exit 0
+fi
+
+exec quickshell -c hub

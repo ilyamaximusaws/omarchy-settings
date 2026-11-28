@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import subprocess
+import time
+import unittest
+from pathlib import Path
+
+HOME = Path("/home/admin")
+HUB_DIR = HOME / ".config/quickshell/hub"
+CTL = str(HOME / ".local/bin/omarchy-control-ctl")
+PLUG_CTL = str(HOME / ".local/bin/omarchy-plugins-ctl")
+SETTINGS_BIN = str(HOME / ".local/bin/omarchy-settings")
+
+
+def hypr_env():
+    env = dict(os.environ, WAYLAND_DISPLAY="wayland-1")
+    hypr_dir = Path("/run/user/1000/hypr")
+    if hypr_dir.is_dir():
+        sigs = sorted(hypr_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)
+        if sigs:
+            env["HYPRLAND_INSTANCE_SIGNATURE"] = sigs[0].name
+    return env
+
+
+class OmarchySettingsTestSuite(unittest.TestCase):
+    def test_01_hyprland_config_has_no_errors_and_keeps_theme_border(self):
+        env = hypr_env()
+        r = subprocess.run(["hyprctl", "configerrors", "-j"], env=env, capture_output=True, text=True, check=True)
+        errs = [e for e in json.loads(r.stdout) if e.strip()]
+        self.assertEqual(errs, [], f"Hyprland has config errors: {errs}")
+
+        hypr_lua = (HOME / ".config/hypr/hyprland.lua").read_text(encoding="utf-8")
+        self.assertNotIn("hl.source", hypr_lua, "hyprland.lua must not contain invalid hl.source()")
+        for req in ('require("hypr.settings")', 'require("hypr.settings_window")', 'require("hypr.rebinds")'):
+            self.assertIn(req, hypr_lua)
+
+        sw_lua = (HOME / ".config/hypr/settings_window.lua").read_text(encoding="utf-8")
+        self.assertNotIn("width =", sw_lua, "settings_window.lua must not use named width= in vec2 size")
+
+        b = subprocess.run(["hyprctl", "getoption", "general:col.active_border", "-j"], env=env, capture_output=True, text=True, check=True)
+        border_custom = json.loads(b.stdout).get("custom", "")
+        self.assertNotIn("e0563b", border_custom.lower(), f"Active border was overwritten by fallback color: {border_custom}")
+
+    def test_02_omarchy_sync_hooks_installed_and_executable(self):
+        hooks = [
+            HOME / ".config/omarchy/hooks/theme-set.d/20-ryoku-sync",
+            HOME / ".config/omarchy/hooks/font-set.d/20-omarchy-settings-sync",
+            HOME / ".config/omarchy/hooks/post-update.d/20-omarchy-settings-sync",
+        ]
+        for h in hooks:
+            self.assertTrue(h.is_file(), f"Missing hook: {h}")
+            self.assertTrue(os.access(h, os.X_OK), f"Hook not executable: {h}")
+
+    def test_03_omarchy_control_ctl_endpoints(self):
+        cases = [
+            (["overview", "poll"], ["toggles", "news"]),
+            (["about", "poll"], ["version", "channel", "cpu", "kernel"]),
+            (["packages", "poll"], ["installed", "cacheBytes", "history", "pending", "orphans", "pacnew"]),
+            (["disk", "poll"], ["mounts", "drives", "swap"]),
+            (["processes", "poll"], ["load", "memory", "busiest", "heaviest"]),
+            (["workspaces", "modes"], ["defaultMode", "items"]),
+            (["security", "poll"], ["installed", "enabled", "incoming", "signIn", "rules"]),
+            (["usage", "poll"], ["models"]),
+            (["state", "theme", "font", "bar", "idle", "branding", "datetime", "groups", "agents", "tmux", "nvim", "compose"],
+             ["theme", "font", "bar", "idle", "branding", "datetime", "groups", "agents", "tmux", "nvim", "compose"]),
+        ]
+        for args, keys in cases:
+            with self.subTest(cmd=" ".join(args)):
+                r = subprocess.run([CTL] + args, capture_output=True, text=True, check=True)
+                data = json.loads(r.stdout)
+                for k in keys:
+                    self.assertIn(k, data, f"Missing key '{k}' in {args}")
+
+        r_comp = subprocess.run([CTL, "compose", "list"], capture_output=True, text=True, check=True)
+        self.assertIsInstance(json.loads(r_comp.stdout), list)
+
+        r_pkgs = subprocess.run([CTL, "packages", "list"], capture_output=True, text=True, check=True)
+        self.assertGreater(len(json.loads(r_pkgs.stdout)), 100)
+
+        r_apps = subprocess.run([CTL, "apps", "poll"], capture_output=True, text=True, check=True)
+        apps = json.loads(r_apps.stdout)
+        self.assertIsInstance(apps, list)
+        self.assertGreater(len(apps), 5)
+
+    def test_04_omarchy_plugins_ctl_list(self):
+        r = subprocess.run([PLUG_CTL, "list"], capture_output=True, text=True, check=True)
+        data = json.loads(r.stdout)
+        self.assertIn("items", data)
+        self.assertIn("installed", data)
+        self.assertIn("on", data)
+        self.assertGreaterEqual(len(data["items"]), 10)
+
+    def test_05_unused_ryoku_pages_removed(self):
+        removed = [
+            "AddonsPage.qml", "ControlsPage.qml", "CreditsPage.qml", "DesktopPage.qml",
+            "DictationPage.qml", "FastfetchPage.qml", "GameBarPage.qml", "ImportPage.qml",
+            "LauncherPage.qml", "LayerRulesPage.qml", "LockscreenPage.qml", "OverlaysPage.qml",
+            "RashinPage.qml", "RecordingPage.qml", "SubshellsPage.qml",
+        ]
+        pages_dir = HUB_DIR / "pages"
+        hub_qml = (HUB_DIR / "Hub.qml").read_text(encoding="utf-8")
+        for fname in removed:
+            self.assertFalse((pages_dir / fname).exists(), f"Unused page still on disk: {fname}")
+            stem = fname[:-4]
+            self.assertNotIn(f'"{stem}"', hub_qml, f"Unused page still referenced in Hub.qml: {stem}")
+
+    def test_06_gui_lifecycle_and_all_22_sections_clean(self):
+        env = hypr_env()
+        subprocess.run([SETTINGS_BIN, "--close"], env=env, check=False)
+        time.sleep(0.5)
+
+        before = subprocess.run(["pgrep", "-f", "quickshell -c hub"], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(before, "", f"quickshell -c hub should not run in background before launch (PIDs: {before})")
+
+        proc = subprocess.Popen(
+            [SETTINGS_BIN, "--open-section", "omarchy-overview"],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        try:
+            time.sleep(2.4)
+            sections = [
+                "omarchy-overview", "profile", "global", "updates",
+                "displays", "connections", "input", "gpu",
+                "omarchy-themes", "bar-studio", "shell-plugins", "animations",
+                "windowmanager", "plugins",
+                "omarchy-apps", "keybinds", "appoverrides", "windowrules",
+                "omarchy-hub", "omarchy-storage", "performance", "session",
+            ]
+            for sec in sections:
+                subprocess.run(["qs", "-c", "hub", "ipc", "call", "nav", "open", sec], env=env, check=True, capture_output=True)
+                time.sleep(0.28)
+                cur = subprocess.run(["qs", "-c", "hub", "ipc", "call", "nav", "section"], env=env, check=True, capture_output=True, text=True).stdout.strip()
+                self.assertEqual(cur, sec, f"Failed to navigate to section {sec}, got {cur}")
+
+            # Toggle-close via second invocation of omarchy-settings
+            subprocess.run([SETTINGS_BIN], env=env, check=True)
+            out, _ = proc.communicate(timeout=6)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+        self.assertEqual(proc.returncode, 0, f"omarchy-settings exited with {proc.returncode}")
+        after = subprocess.run(["pgrep", "-f", "quickshell -c hub"], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(after, "", f"quickshell -c hub remained resident after close (PIDs: {after})")
+
+        bad_patterns = re.compile(r"(ReferenceError|TypeError|SyntaxError|Cannot assign|Failed to load|ERROR:)")
+        bad_lines = [line for line in (out or "").splitlines() if bad_patterns.search(line)]
+        self.assertEqual(bad_lines, [], f"QML runtime errors detected:\n" + "\n".join(bad_lines))
+
+    def test_07_wallpapers_omagen_and_online_search(self):
+        # 1. Local & all wallpapers
+        r_local = subprocess.run([CTL, "theme", "backgrounds", "local"], capture_output=True, text=True, check=True)
+        bgs_local = json.loads(r_local.stdout)
+        self.assertGreaterEqual(len(bgs_local), 5)
+
+        r_all = subprocess.run([CTL, "theme", "backgrounds", "all"], capture_output=True, text=True, check=True)
+        bgs_all = json.loads(r_all.stdout)
+        self.assertGreaterEqual(len(bgs_all), len(bgs_local))
+
+        # 2. Omagen preview-json (all 6 variants)
+        r_prev = subprocess.run([CTL, "theme", "generate", "--preview-json", "--mode", "dark"], capture_output=True, text=True, check=True)
+        prev = json.loads(r_prev.stdout)
+        self.assertTrue(prev.get("ok"))
+        self.assertEqual(len(prev.get("variants", [])), 6)
+        for v in prev["variants"]:
+            self.assertTrue(v["accent"].startswith("#"))
+            self.assertTrue(v["background"].startswith("#"))
+
+        # 3. Omagen theme directory generation (--no-apply)
+        r_gen = subprocess.run([CTL, "theme", "generate", "--no-apply", "--variant", "balanced", "--mode", "dark"], capture_output=True, text=True, check=True)
+        gen = json.loads(r_gen.stdout)
+        self.assertTrue(gen.get("ok"))
+        tdir = Path(gen["themeDir"])
+        self.assertTrue((tdir / "colors.toml").is_file())
+        self.assertTrue((tdir / "icons.theme").is_file())
+        self.assertTrue((tdir / "backgrounds").is_dir())
+
+        # 4. Online Wallhaven search & local thumbnail cache
+        r_on = subprocess.run([CTL, "theme", "online-search", "--query", "minimal", "--page", "1"], capture_output=True, text=True, check=True)
+        on = json.loads(r_on.stdout)
+        self.assertTrue(on.get("ok"))
+        self.assertGreater(len(on.get("items", [])), 0)
+        first = on["items"][0]
+        self.assertTrue(Path(first["thumb"]).is_file(), f"Thumbnail was not cached locally: {first}")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
