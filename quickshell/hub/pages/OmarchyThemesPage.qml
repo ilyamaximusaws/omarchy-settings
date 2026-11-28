@@ -57,6 +57,8 @@ Item {
         return "";
     }
 
+    property string lastOmagenKey: ""
+
     function reload() {
         if (!themesProc.running) themesProc.running = true;
         if (!bgsProc.running) {
@@ -65,12 +67,15 @@ Item {
         }
         if (!unlocksProc.running) unlocksProc.running = true;
         if (!brandProc.running) brandProc.running = true;
-        pg.refreshOmagenPreview("");
+        var key = pg.omagenMode + "|" + pg.omagenHarmony;
+        if (pg.omagenVariants.length === 0 || pg.lastOmagenKey !== key)
+            pg.refreshOmagenPreview("");
     }
 
     function refreshOmagenPreview(imgPath) {
         if (omagenPreviewProc.running)
             return;
+        pg.lastOmagenKey = pg.omagenMode + "|" + pg.omagenHarmony + "|" + (imgPath || "");
         pg.omagenLoading = true;
         var cmd = [pg.ctl, "theme", "generate", "--preview-json", "--mode", pg.omagenMode, "--harmony", pg.omagenHarmony];
         if (imgPath && imgPath !== "")
@@ -900,7 +905,6 @@ Item {
                                     armed: !pg.busy
                                     text: I18n.tr("GEN THEME")
                                     onAct: {
-                                        pg.runAction(["bg", modelData.path], I18n.tr("Applying wallpaper…"));
                                         pg.generateThemeFromWallpaper(modelData.path);
                                     }
                                 }

@@ -303,8 +303,18 @@ def main() -> int:
             )
 
     if not args.no_apply:
+        # Set the exact source wallpaper first, then apply the generated theme
+        # with OMARCHY_THEME_SKIP_BACKGROUND=1 so omarchy-theme-set updates live
+        # colors without playing a fullscreen reload intro or resetting the wallpaper.
+        subprocess.run(
+            ["omarchy-theme-bg-set", str(wallpaper)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        apply_env = dict(os.environ, OMARCHY_THEME_SKIP_BACKGROUND="1")
         apply_proc = subprocess.run(
             ["omarchy-theme-set", theme_slug],
+            env=apply_env,
             capture_output=True,
             text=True,
         )
@@ -318,12 +328,6 @@ def main() -> int:
                 )
             )
             return 1
-        # Keep the exact source wallpaper active
-        subprocess.run(
-            ["omarchy-theme-bg-set", str(wallpaper)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
 
     print(
         json.dumps(

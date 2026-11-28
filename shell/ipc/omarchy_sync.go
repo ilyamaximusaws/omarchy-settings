@@ -290,20 +290,25 @@ func resolveOmarchyThemeMatch(name string) string {
 }
 
 func applyOmarchyColorsOnly(name string) error {
-	target := name
-	if target == "" || target == "Default" || target == "Wallpaper" {
-		target = omarchyCurrentThemeName()
-	}
-	pal, ok := lookupThemePalette(target)
-	if !ok {
-		// Fallback to reading current Omarchy theme's colors.toml directly
-		curToml := filepath.Join(matugenStateHome(), "omarchy", "current", "theme", "colors.toml")
-		if kv, tok := parseOmarchyColorsToml(curToml); tok {
-			if ut, uok := omarchyTomlToUserTheme("OmarchyCurrent", "Omarchy", kv); uok {
-				pal = ut.Palette
-				ok = true
-			}
+	var pal map[string]string
+	var ok bool
+
+	// Always prefer the active Omarchy theme's colors.toml on disk first so
+	// generated (omagen-*) and custom themes are reflected accurately without
+	// stale cache mismatches.
+	curToml := filepath.Join(matugenStateHome(), "omarchy", "current", "theme", "colors.toml")
+	if kv, tok := parseOmarchyColorsToml(curToml); tok {
+		if ut, uok := omarchyTomlToUserTheme("OmarchyCurrent", "Omarchy", kv); uok {
+			pal = ut.Palette
+			ok = true
 		}
+	}
+	if !ok {
+		target := name
+		if target == "" || target == "Default" || target == "Wallpaper" || target == "sync" {
+			target = omarchyCurrentThemeName()
+		}
+		pal, ok = lookupThemePalette(target)
 	}
 	if !ok {
 		return fmt.Errorf("no palette for theme %q", name)
@@ -313,19 +318,6 @@ func applyOmarchyColorsOnly(name string) error {
 		return err
 	}
 	_ = os.Remove(matugenTonesPath())
-
-	if omName := resolveOmarchyThemeMatch(name); omName != "" {
-		cur := omarchyCurrentThemeName()
-		omarchySyncMu.Lock()
-		already := (lastAppliedOmTheme == omName)
-		lastAppliedOmTheme = omName
-		omarchySyncMu.Unlock()
-		if !already && !strings.EqualFold(cur, omName) {
-			go func(t string) {
-				_ = exec.Command("omarchy-theme-set", t).Run()
-			}(omName)
-		}
-	}
 	return nil
 }
 
@@ -395,119 +387,16 @@ func syncSettingsToOmarchy(frame []byte) {
 		return
 	}
 
-	// 1. Sync language -> ~/.config/omarchy/language
+	// Sync language -> ~/.config/omarchy/language when changed.
+	// Note: ~/.config/omarchy/shell.json and fonts/themes are managed directly
+	// by omarchy-control-ctl so background settings frames never rewrite
+	// shell.json or trigger an omarchy-shell reload.
 	if lang, ok := doc["language"].(string); ok && strings.TrimSpace(lang) != "" {
 		langPath := filepath.Join(matugenConfigHome(), "omarchy", "language")
 		cur, _ := os.ReadFile(langPath)
 		if strings.TrimSpace(string(cur)) != strings.TrimSpace(lang) {
 			_ = os.MkdirAll(filepath.Dir(langPath), 0o755)
 			_ = os.WriteFile(langPath, []byte(strings.TrimSpace(lang)+"\n"), 0o644)
-		}
-	}
-
-	// 2. Sync monospace font -> omarchy-font-set
-	monoFont := ""
-	if tf, ok := doc["terminalFontFamily"].(string); ok && strings.TrimSpace(tf) != "" {
-		monoFont = strings.TrimSpace(tf)
-	}
-	if themeObj, ok := doc["theme"].(map[string]any); ok {
-		if attr, ok := themeObj["attributes"].(map[string]any); ok {
-			if fObj, ok := attr["font"].(map[string]any); ok {
-				if ter, ok := fObj["tertiary"].(string); ok && strings.TrimSpace(ter) != "" {
-					monoFont = strings.TrimSpace(ter)
-				}
-			}
-		}
-	}
-	if monoFont != "" {
-		omarchySyncMu.Lock()
-		alreadyFont := (lastAppliedOmFont == monoFont)
-		lastAppliedOmFont = monoFont
-		omarchySyncMu.Unlock()
-		if !alreadyFont {
-			curFont := omarchyCurrentFontName()
-			if curFont != "" && !strings.EqualFold(curFont, monoFont) {
-				go func(f string) {
-					_ = exec.Command("omarchy-font-set", f).Run()
-				}(monoFont)
-			}
-		}
-	}
-
-	// 3. Sync shared shell properties -> ~/.config/omarchy/shell.json
-	omShellPath := filepath.Join(matugenConfigHome(), "omarchy", "shell.json")
-	var omDoc map[string]any
-	if b, err := os.ReadFile(omShellPath); err == nil {
-		_ = json.Unmarshal(b, &omDoc)
-	}
-	if omDoc == nil {
-		omDoc = map[string]any{}
-	}
-	changed := false
-
-	if gen, ok := doc["general"].(map[string]any); ok {
-		if u24, ok := gen["clock_format_24_h"].(bool); ok {
-			clock, _ := omDoc["clock"].(map[string]any)
-			if clock == nil {
-				clock = map[string]any{}
-			}
-			if clock["use24h"] != u24 {
-				clock["use24h"] = u24
-				omDoc["clock"] = clock
-				changed = true
-			}
-		}
-		if tu, ok := gen["temperature_unit"].(string); ok {
-			weather, _ := omDoc["weather"].(map[string]any)
-			if weather == nil {
-				weather = map[string]any{}
-			}
-			wantUnit := "C"
-			if strings.EqualFold(tu, "Imperial") {
-				wantUnit = "F"
-			}
-			if weather["temperatureUnit"] != wantUnit {
-				weather["temperatureUnit"] = wantUnit
-				omDoc["weather"] = weather
-				changed = true
-			}
-		}
-		if wq, ok := gen["weather_location_query"].(map[string]any); ok {
-			if name, ok := wq["name"].(string); ok && strings.TrimSpace(name) != "" {
-				weather, _ := omDoc["weather"].(map[string]any)
-				if weather == nil {
-					weather = map[string]any{}
-				}
-				if weather["location"] != strings.TrimSpace(name) {
-					weather["location"] = strings.TrimSpace(name)
-					omDoc["weather"] = weather
-					changed = true
-				}
-			}
-		}
-	}
-
-	if snd, ok := doc["sounds"].(map[string]any); ok {
-		if en, ok := snd["enabled"].(bool); ok {
-			audio, _ := omDoc["audio"].(map[string]any)
-			if audio == nil {
-				audio = map[string]any{}
-			}
-			if audio["soundEffects"] != en {
-				audio["soundEffects"] = en
-				omDoc["audio"] = audio
-				changed = true
-			}
-		}
-	}
-
-	if changed {
-		if b, err := json.MarshalIndent(omDoc, "", "  "); err == nil {
-			_ = os.MkdirAll(filepath.Dir(omShellPath), 0o755)
-			tmp := omShellPath + ".ryoku.tmp"
-			if os.WriteFile(tmp, append(b, '\n'), 0o644) == nil {
-				_ = os.Rename(tmp, omShellPath)
-			}
 		}
 	}
 }

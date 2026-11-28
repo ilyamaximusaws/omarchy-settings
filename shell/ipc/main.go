@@ -49,6 +49,19 @@ func main() {
 		fmt.Println(themeCatalogJSON())
 		return
 	}
+	if args[0] == "theme" && len(args) == 2 && args[1] == "sync" {
+		// Fast local palette sync from Omarchy's active colors.toml without
+		// spawning a background ryoku-shell daemon if Settings is closed.
+		_ = applyOmarchyColorsOnly("")
+		if c, err := net.DialTimeout("unix", sockPath(), 150*time.Millisecond); err == nil {
+			_ = c.SetDeadline(time.Now().Add(2 * time.Second))
+			_, _ = io.WriteString(c, "theme sync\n")
+			_, _ = io.ReadAll(c)
+			c.Close()
+		}
+		fmt.Println("ok")
+		return
+	}
 	if args[0] == "matugen-preview" && len(args) == 2 {
 		// Generate (never apply) the palette an image would produce, for the
 		// ryowalls live preview. Runs standalone -- no daemon round trip -- so the

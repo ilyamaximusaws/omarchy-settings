@@ -1730,6 +1730,10 @@ func (d *daemon) dispatch(line string) string {
 		if len(args) == 0 {
 			return "err theme: expected a scheme name (or `catalog`)"
 		}
+		if args[0] == "sync" {
+			_ = applyOmarchyColorsOnly("")
+			return "ok"
+		}
 		if args[0] == "remove" && len(args) >= 2 {
 			// `theme remove <id>` uninstalls a downloaded scheme. Reset the
 			// applied scheme to the Ryoku default first when it is the one being

@@ -227,7 +227,17 @@ themes_cmd() {
     list) themes_list ;;
     set)
       [[ -n ${2:-} ]] || die "no theme given"
-      omarchy-theme-set "$2" >/dev/null 2>&1 || die "could not apply theme '$2'" ;;
+      local intro_toggle="$HOME_DIR/.local/state/omarchy/toggles/background-intros-off"
+      local created_toggle=0
+      if [[ ! -f $intro_toggle ]]; then
+        mkdir -p "$(dirname "$intro_toggle")"
+        touch "$intro_toggle"
+        created_toggle=1
+      fi
+      local rc=0
+      omarchy-theme-set "$2" >/dev/null 2>&1 || rc=$?
+      [[ $created_toggle -eq 1 ]] && rm -f "$intro_toggle"
+      [[ $rc -eq 0 ]] || die "could not apply theme '$2'" ;;
     install)
       [[ -n ${2:-} ]] || die "no git URL given"
       omarchy-theme-install "$2" >/dev/null 2>&1 || die "could not install theme from '$2'" ;;
