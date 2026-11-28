@@ -1,7 +1,21 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:$PATH"
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+
+run_hub_ui() {
+  local started_daemon=0
+  if ! pgrep -x "ryoku-shell" >/dev/null 2>&1; then
+    "$HOME/.local/bin/ryoku-shell" daemon >/dev/null 2>&1 &
+    started_daemon=1
+    for _ in {1..30}; do
+      [[ -S "${XDG_RUNTIME_DIR:-/tmp}/ryoku-shell.sock" ]] && break
+      sleep 0.02
+    done
+  fi
+  trap 'if [[ "$started_daemon" -eq 1 ]]; then pkill -x "ryoku-shell" 2>/dev/null || true; pkill -f "ryoku-wm-hyprland watch" 2>/dev/null || true; fi' EXIT
+  quickshell -c hub
+}
 
 if [[ $# -gt 0 ]]; then
   case "$1" in
@@ -12,20 +26,26 @@ if [[ $# -gt 0 ]]; then
         exit 0
       fi
       [[ -n "$sec" ]] && ryoku-hub config set section "$sec" >/dev/null 2>&1 || true
-      exec quickshell -c hub
+      run_hub_ui
+      exit 0
       ;;
     --close)
       if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
         qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
       fi
+      pkill -x "ryoku-shell" 2>/dev/null || true
+      pkill -f "ryoku-wm-hyprland watch" 2>/dev/null || true
       exit 0
       ;;
     --toggle)
       if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
         qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
+        pkill -x "ryoku-shell" 2>/dev/null || true
+        pkill -f "ryoku-wm-hyprland watch" 2>/dev/null || true
         exit 0
       fi
-      exec quickshell -c hub
+      run_hub_ui
+      exit 0
       ;;
     *)
       exec "$HOME/.local/bin/ryoku-hub" "$@"
@@ -35,7 +55,9 @@ fi
 
 if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
   qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
+  pkill -x "ryoku-shell" 2>/dev/null || true
+  pkill -f "ryoku-wm-hyprland watch" 2>/dev/null || true
   exit 0
 fi
 
-exec quickshell -c hub
+run_hub_ui
