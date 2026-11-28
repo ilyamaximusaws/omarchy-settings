@@ -87,7 +87,7 @@ Rectangle {
             editorHandoff.running = true;
             return;
         }
-        if (target === "phone" || target === "ethernet" || target === "vpn" || target === "dns") {
+        if (target === "phone" || target === "ethernet" || target === "vpn" || target === "dns" || target === "speedtest") {
             hub.connectionSub = target;
             target = "connections";
         } else if (target === "connections") {
@@ -172,7 +172,7 @@ Rectangle {
         "global": "language locale region formats format date time number currency text size font scale icons icon theme appearance timezone international i18n l10n",
         "profile": "dashboard status dossier hostname cpu gpu memory uptime specs",
         "displays": "monitor screen resolution refresh scale rotation arrange mirror hidpi dual second external multiple",
-        "connections": "wifi wi-fi wireless bluetooth network hotspot tether internet ethernet pair pairing device phone",
+        "connections": "wifi wi-fi wireless bluetooth network hotspot tether internet ethernet pair pairing device phone speedtest speed bandwidth ping latency jitter download upload mbps",
         "input": "keyboard mouse touchpad pointer trackpad sensitivity scroll layout dvorak remap capslock repeat gesture",
         "keybinds": "shortcuts hotkeys binds keys browser terminal editor files launch super",
         "gpu": "graphics nvidia amd vram hybrid performance cpu governor epp frequency thermal battery charge profile",
@@ -281,7 +281,7 @@ Rectangle {
         "darkmode": "dark scheme theme", "lightmode": "light scheme theme", "theme": "appearance scheme palette",
         "wallpaper": "appearance background", "color": "colour appearance palette", "colour": "color appearance palette", "accent": "appearance colour",
         "hotkey": "keybind shortcut", "hotkeys": "keybinds shortcuts", "shortcut": "keybind", "shortcuts": "keybinds",
-        "wifi": "connections wireless network", "internet": "connections network", "ethernet": "connections network", "bluetooth": "connections", "hotspot": "connections",
+        "wifi": "connections wireless network", "internet": "connections network", "ethernet": "connections network", "bluetooth": "connections", "hotspot": "connections", "speedtest": "connections network internet", "bandwidth": "connections speedtest",
         "brightness": "backlight", "backlight": "brightness", "nightlight": "night comfort backlight", "warmth": "night comfort", "bluelight": "night comfort",
         "volume": "audio sound", "sound": "audio", "font": "typeface appearance", "typeface": "font appearance",
         "screenshot": "recording capture", "screencast": "recording capture", "screensaver": "lockscreen lock", "lock": "lockscreen",
@@ -842,7 +842,12 @@ Rectangle {
             onStreamFinished: {
                 if (hub.navigated)
                     return;
-                var s = hub.canonicalSection(this.text.trim());
+                var raw = this.text.trim();
+                if (raw === "phone" || raw === "ethernet" || raw === "vpn" || raw === "dns" || raw === "speedtest") {
+                    hub.connectionSub = raw;
+                    raw = "connections";
+                }
+                var s = hub.canonicalSection(raw);
                 if (s && hub.pageFile(s) !== "" && hub.sectionAvailable(s)) hub.section = s;
             }
         }

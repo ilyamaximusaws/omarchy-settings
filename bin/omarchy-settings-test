@@ -137,6 +137,12 @@ class OmarchySettingsTestSuite(unittest.TestCase):
                 cur = subprocess.run(["qs", "-c", "hub", "ipc", "call", "nav", "section"], env=env, check=True, capture_output=True, text=True).stdout.strip()
                 self.assertEqual(cur, sec, f"Failed to navigate to section {sec}, got {cur}")
 
+            for sub in ("ethernet", "vpn", "dns", "speedtest"):
+                subprocess.run(["qs", "-c", "hub", "ipc", "call", "nav", "open", sub], env=env, check=True, capture_output=True)
+                time.sleep(0.28)
+                cur = subprocess.run(["qs", "-c", "hub", "ipc", "call", "nav", "section"], env=env, check=True, capture_output=True, text=True).stdout.strip()
+                self.assertEqual(cur, "connections", f"Failed to navigate to connections subtab {sub}, got {cur}")
+
             # Toggle-close via second invocation of omarchy-settings
             subprocess.run([SETTINGS_BIN], env=env, check=True)
             out, _ = proc.communicate(timeout=6)

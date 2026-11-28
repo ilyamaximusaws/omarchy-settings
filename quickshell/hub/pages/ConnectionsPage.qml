@@ -57,13 +57,15 @@ Item {
         { "key": "bluetooth", "label": I18n.tr("Bluetooth") },
         { "key": "hotspot", "label": I18n.tr("Hotspot") },
         { "key": "vpn", "label": I18n.tr("VPN") },
-        { "key": "dns", "label": I18n.tr("DNS") }
+        { "key": "dns", "label": I18n.tr("DNS") },
+        { "key": "speedtest", "label": I18n.tr("Speedtest") }
     ]
     // subtabs that live in their own file, loaded beside the body Loader
     readonly property var fileTabs: ({
         "ethernet": "ConnectionsEthernetTab.qml",
         "vpn": "ConnectionsVpnTab.qml",
-        "dns": "ConnectionsDnsTab.qml"
+        "dns": "ConnectionsDnsTab.qml",
+        "speedtest": "ConnectionsSpeedtestTab.qml"
     })
     readonly property bool onFileTab: pg.fileTabs[pg.sub] !== undefined
     readonly property int tabW: 120
@@ -2584,7 +2586,7 @@ Item {
             }
             Text {
                 width: Math.min(parent.width, 720)
-                text: I18n.tr("Wi-Fi, Ethernet, Bluetooth, hotspot, VPN, DNS and phone connections, applied live.")
+                text: I18n.tr("Wi-Fi, Ethernet, Bluetooth, hotspot, VPN, DNS and network speed test, applied live.")
                 color: Tokens.inkMuted; font.family: Tokens.ui
                 font.pixelSize: Tokens.fBody; wrapMode: Text.WordWrap
             }
