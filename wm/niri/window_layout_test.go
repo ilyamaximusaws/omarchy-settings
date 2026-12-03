@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // classifyLayout is the whole basis of the open-maximise correction, and a niri

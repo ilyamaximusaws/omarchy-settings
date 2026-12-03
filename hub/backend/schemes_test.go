@@ -14,7 +14,7 @@ import (
 func TestCurrentSchemeReportsFollow(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
-	tp := filepath.Join(dir, "ryoku", "theme.json")
+	tp := filepath.Join(dir, "omarchy-settings", "theme.json")
 	if err := os.MkdirAll(filepath.Dir(tp), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -52,14 +52,14 @@ func TestSchemeFollowRoundTrips(t *testing.T) {
 	}
 }
 
-func TestApplyRyokuThemeUsesRyokuFrameBarLook(t *testing.T) {
+func TestApplyOmThemeUsesOmFrameBarLook(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
 	t.Setenv("PATH", "")
 
-	shellPath := filepath.Join(dir, "config", "ryoku", "shell.json")
+	shellPath := filepath.Join(dir, "config", "omarchy-settings", "shell.json")
 	if err := os.MkdirAll(filepath.Dir(shellPath), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -67,13 +67,13 @@ func TestApplyRyokuThemeUsesRyokuFrameBarLook(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := applyRyokuTheme(); err != nil {
+	if err := applySignatureTheme(); err != nil {
 		t.Fatal(err)
 	}
 	got := readJSONMap(shellPath)
 	frameBars := got["frameBars"].(map[string]any)
-	if frameBars["style"] != "ryoku-frame" {
-		t.Fatalf("frameBars.style = %v, want ryoku-frame", frameBars["style"])
+	if frameBars["style"] != "omarchy-settings-frame" {
+		t.Fatalf("frameBars.style = %v, want omarchy-settings-frame", frameBars["style"])
 	}
 	if frameBars["rails"].(map[string]any)["top"].(map[string]any)["size"] != float64(44) {
 		t.Fatalf("frameBars was not preserved: %v", frameBars)

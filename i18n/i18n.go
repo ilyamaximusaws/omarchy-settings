@@ -1,6 +1,6 @@
-// Package i18n is Ryoku's translation lookup for Go: the same catalog, the same
-// source-string-as-key contract and the same fallback as ryoku/ui/Singletons/I18n.qml,
-// so the installer TUI, the shell installer and the ryoku CLI speak the language
+// Package i18n is Omarchy's translation lookup for Go: the same catalog, the same
+// source-string-as-key contract and the same fallback as omarchy/ui/Singletons/I18n.qml,
+// so the installer TUI, the shell installer and the omarchy CLI speak the language
 // the desktop speaks.
 //
 // A developer only ever writes English, wrapped where it is displayed:
@@ -11,8 +11,8 @@
 // An untranslated string returns its English self, so a missing catalog never
 // blanks the UI. Programs that ship with no filesystem to read from (the
 // standalone shell installer, the ISO's TUI) get the catalog compiled in by
-// importing ryoku-i18n/catalog; programs that always run on an installed Ryoku
-// (the CLI) read /usr/share/ryoku/i18n and stay small.
+// importing omarchysettings.i18n/catalog; programs that always run on an installed Omarchy
+// (the CLI) read /usr/share/omarchy-settings/i18n and stay small.
 package i18n
 
 import (
@@ -25,9 +25,9 @@ import (
 	"sync"
 )
 
-// SystemDir is where a packaged Ryoku keeps the catalog. RYOKU_I18N_DIR wins,
-// so a dev checkout points at ryoku/i18n/catalog without installing anything.
-const SystemDir = "/usr/share/ryoku/i18n"
+// SystemDir is where a packaged Omarchy keeps the catalog. RYOKU_I18N_DIR wins,
+// so a dev checkout points at omarchy/i18n/catalog without installing anything.
+const SystemDir = "/usr/share/omarchy-settings/i18n"
 
 var (
 	mu    sync.RWMutex
@@ -79,7 +79,7 @@ func Use(code string) string {
 	return code
 }
 
-// SetFS points the loader at an embedded catalog (ryoku-i18n/catalog), for a
+// SetFS points the loader at an embedded catalog (omarchysettings.i18n/catalog), for a
 // binary that must translate itself with no files on disk. Call it before Use.
 func SetFS(f fs.FS) {
 	mu.Lock()
@@ -157,7 +157,7 @@ func shellConfigLanguage() string {
 		}
 		home = filepath.Join(h, ".config")
 	}
-	b, err := os.ReadFile(filepath.Join(home, "ryoku", "shell.json"))
+	b, err := os.ReadFile(filepath.Join(home, "omarchy-settings", "shell.json"))
 	if err != nil {
 		return ""
 	}
@@ -220,7 +220,7 @@ func userOverlayDir() string {
 		}
 		home = filepath.Join(h, ".config")
 	}
-	return filepath.Join(home, "ryoku", "i18n")
+	return filepath.Join(home, "omarchy-settings", "i18n")
 }
 
 func readCatalog(f fs.FS, name string) (map[string]string, error) {

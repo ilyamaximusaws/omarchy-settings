@@ -73,13 +73,13 @@ func TestShippedBaselineIsHonest(t *testing.T) {
 		t.Errorf("core.close_top_view = %q; the catalogue owns close confirmation and its chords", closeTop)
 	}
 	if exit, _ := doc.get("core", "exit"); exit != "none" {
-		t.Errorf("core.exit = %q; session exit must use Ryoku's guarded logout path", exit)
+		t.Errorf("core.exit = %q; session exit must use Omarchy Settings's guarded logout path", exit)
 	}
 	if saver, _ := doc.get("idle", "screensaver_timeout"); saver != "0" {
-		t.Errorf("idle.screensaver_timeout = %q; ryoku-idle owns the timeout", saver)
+		t.Errorf("idle.screensaver_timeout = %q; omarchy-settings-idle owns the timeout", saver)
 	}
 	if dpms, _ := doc.get("idle", "dpms_timeout"); dpms != "-1" {
-		t.Errorf("idle.dpms_timeout = %q; ryoku-idle owns output power", dpms)
+		t.Errorf("idle.dpms_timeout = %q; omarchy-settings-idle owns output power", dpms)
 	}
 	if tiled, _ := doc.get("simple-tile", "tile_by_default"); tiled != "all" {
 		t.Errorf("simple-tile.tile_by_default = %q, want all", tiled)
@@ -118,7 +118,7 @@ func TestShippedBaselineIsHonest(t *testing.T) {
 		}
 	}
 	if mode, _ := doc.get("place", "mode"); mode != "center" {
-		t.Errorf("place.mode = %q; untiled Ryoku windows must open centred", mode)
+		t.Errorf("place.mode = %q; untiled Omarchy Settings windows must open centred", mode)
 	}
 	for _, option := range []struct {
 		section string
@@ -167,8 +167,8 @@ func TestShippedBaselineIsHonest(t *testing.T) {
 	if term, _ := doc.get("command", "command_app_terminal"); term != "" {
 		t.Errorf("command_app_terminal = %q; the baseline must not carry a second copy of the catalogue", term)
 	}
-	if cmd := defaultBinds()["app.terminal"].cmd; cmd != "ryoku-app terminal" {
-		t.Errorf("app.terminal = %q, want the ryoku app verb", cmd)
+	if cmd := defaultBinds()["app.terminal"].cmd; cmd != "omarchy-settings-app terminal" {
+		t.Errorf("app.terminal = %q, want the omarchy app verb", cmd)
 	}
 
 	// The login bootstrap: nothing else brings the session up, so a wayfire
@@ -177,7 +177,7 @@ func TestShippedBaselineIsHonest(t *testing.T) {
 	// a desktop that never starts.
 	session, _ := doc.get("autostart", "0_session")
 	for _, want := range []string{
-		"ryoku-host session start",
+		"omarchy-settings-host session start",
 		"xdg-desktop-portal-wlr.service",
 	} {
 		if !strings.Contains(session, want) {
@@ -189,7 +189,7 @@ func TestShippedBaselineIsHonest(t *testing.T) {
 	}
 }
 
-// Every loaded v0.11 plugin default that overlaps Ryoku is overridden in the
+// Every loaded v0.11 plugin default that overlaps Omarchy Settings is overridden in the
 // payload above. Compose the catalogue over that payload and reject any chord
 // with two owners, except pairs that divide ownership by view type: the pointer
 // move/resize bindings and the tiled/floating maximize bindings.

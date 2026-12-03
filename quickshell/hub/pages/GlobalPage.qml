@@ -1,11 +1,12 @@
 import QtQuick
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import ".."
 import "../schema/GlobalPage.js" as GlobalSchema
 import "users" as Users
 
+import "../Singletons"
 // Global: the cross-cutting preferences that are not tied to one surface:
 // language and regional formats, people, fonts, app icons, window treatment
 // and desktop sounds. The full account and sound blocks sit on their own tabs;
@@ -69,7 +70,7 @@ Item {
     function readTz() { tzRead.running = false; tzRead.running = true; }
     function applyTimezone(z) {
         if (!z) return;
-        tzApply.command = ["ryoku-host", "time", "set-zone", z];
+        tzApply.command = ["omarchy-settings-host", "time", "set-zone", z];
         tzApply.running = false;
         tzApply.running = true;
         tzMap.close();
@@ -86,12 +87,12 @@ Item {
     }
     Process {
         id: tzRead
-        command: ["ryoku-host", "time", "zone"]
+        command: ["omarchy-settings-host", "time", "zone"]
         stdout: StdioCollector { onStreamFinished: pg.currentTimezone = ("" + text).trim() }
     }
     Process {
         id: shellRestart
-        command: ["ryoku-host", "svc", "restart", "ryoku-shell"]
+        command: ["omarchy-settings-host", "svc", "restart", "omarchy-settings-shell"]
         onExited: function(code) {
             if (code === 4) {
                 shellReload.running = false;
@@ -101,7 +102,7 @@ Item {
     }
     Process {
         id: shellReload
-        command: ["ryoku-shell", "reload"]
+        command: ["omarchy-settings-shell", "reload"]
     }
     Process {
         id: tzApply

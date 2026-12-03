@@ -8,7 +8,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Config = Hub's persisted state. TOML at ~/.config/ryoku/hub.toml. sections
+// Config = Hub's persisted state. TOML at ~/.config/omarchy/hub.toml. sections
 // add their own typed tables here as they graduate from "under construction";
 // for now the UI table just remembers the last open section so the Hub
 // reopens where you left it.
@@ -25,7 +25,7 @@ type UIConfig struct {
 }
 
 func defaultConfig() Config {
-	return Config{UI: UIConfig{Section: "displays", UpdateInterval: "daily", UpdateSystem: "off", UpdateNotifications: "ryoku"}}
+	return Config{UI: UIConfig{Section: "displays", UpdateInterval: "daily", UpdateSystem: "off", UpdateNotifications: "omarchy"}}
 }
 
 func configPath() string {
@@ -33,7 +33,7 @@ func configPath() string {
 	if base == "" {
 		base = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	return filepath.Join(base, "ryoku", "hub.toml")
+	return filepath.Join(base, "omarchy-settings", "hub.toml")
 }
 
 func normalizeSection(section string) string {
@@ -109,8 +109,8 @@ func configSet(key, value string) error {
 		}
 		c.UI.UpdateSystem = value
 	case "update_notifications":
-		if value != "ryoku" && value != "system" && value != "both" {
-			return fmt.Errorf("update_notifications takes ryoku, system or both, not %q", value)
+		if value != "omarchy" && value != "system" && value != "both" {
+			return fmt.Errorf("update_notifications takes omarchy, system or both, not %q", value)
 		}
 		c.UI.UpdateNotifications = value
 	case "advanced":

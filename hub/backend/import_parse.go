@@ -125,7 +125,7 @@ func parseHyprland(src string) ([]scanItem, hyprScan) {
 }
 
 // parseBind splits `MODS, KEY, DISPATCHER, ARGS` (args may hold commas) and maps
-// the native dispatcher onto the hub Keybind model. killactive is Ryoku's
+// the native dispatcher onto the hub Keybind model. killactive is Omarchy Settings's
 // "close"; anything outside the four ingestable dispatchers stays raw.
 func parseBind(val, raw string) importBind {
 	f := splitNCommaTrim(val, 4)
@@ -343,8 +343,8 @@ func translateBind(b importBind) (string, bool) {
 }
 
 // dispatcherToDsp maps a native dispatcher + args onto the hl.dsp expression.
-// Only forms observed in ryoku/hyprland (binds.lua, resize.lua, fullscreen.lua,
-// lid.lua) and the ryoku-workspace script are emitted.
+// Only forms observed in omarchy/hyprland (binds.lua, resize.lua, fullscreen.lua,
+// lid.lua) and the omarchy-settings-workspace script are emitted.
 func dispatcherToDsp(disp, args string) (string, bool) {
 	switch disp {
 	case "exec":
@@ -404,7 +404,7 @@ func dirToken(s string) string {
 }
 
 // workspaceArg emits a numeric workspace id bare and anything else (relative
-// r-1, special:name, named) as a Lua string, matching ryoku-workspace's forms.
+// r-1, special:name, named) as a Lua string, matching omarchy-settings-workspace's forms.
 func workspaceArg(args string) string {
 	a := strings.TrimSpace(args)
 	if _, err := strconv.Atoi(a); err == nil {
@@ -423,10 +423,10 @@ func numOr0(s string) string {
 // --- conflict detection ------------------------------------------------------
 
 // hyprConflicts flags every imported chord that clashes: shipped (shadows a
-// Ryoku bind) takes priority over duplicate (repeats an earlier imported chord),
+// Omarchy Settings bind) takes priority over duplicate (repeats an earlier imported chord),
 // one row per chord, keyed by the stable norm.
 func hyprConflicts(binds []importBind) []scanConflict {
-	shipped := ryokuShipped()
+	shipped := shippedBinds()
 	seen := map[string]importBind{}
 	done := map[string]bool{}
 	out := []scanConflict{}
@@ -438,7 +438,7 @@ func hyprConflicts(binds []importBind) []scanConflict {
 		if si, ok := shipped[n]; ok {
 			out = append(out, scanConflict{
 				Combo: b.Combo, Norm: n,
-				Ryoku: conflictRyoku{Action: si.Action, Desc: si.Desc},
+				Native: conflictNative{Action: si.Action, Desc: si.Desc},
 				Mine:  conflictMine{Raw: b.Raw, Desc: b.Desc},
 				Kind:  "shipped",
 			})
@@ -448,7 +448,7 @@ func hyprConflicts(binds []importBind) []scanConflict {
 		if first, ok := seen[n]; ok {
 			out = append(out, scanConflict{
 				Combo: b.Combo, Norm: n,
-				Ryoku: conflictRyoku{Action: first.Action, Desc: first.Desc},
+				Native: conflictNative{Action: first.Action, Desc: first.Desc},
 				Mine:  conflictMine{Raw: b.Raw, Desc: b.Desc},
 				Kind:  "duplicate",
 			})

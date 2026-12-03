@@ -4,8 +4,8 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 
 // Native Omarchy Default Applications, Application Directory, Window/Autostart Rules & Web/TUI App Creator.

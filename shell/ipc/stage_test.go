@@ -59,7 +59,7 @@ exit 0
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("RYOKU_STAGE_ENGINE", bin)
+	t.Setenv("OMARCHY_SETTINGS_STAGE_ENGINE", bin)
 	t.Setenv("STAGE_STUB_LOG", logf)
 	return logf
 }
@@ -307,7 +307,7 @@ func TestStageClearKeepsManualLayersAndDepthMap(t *testing.T) {
 
 func TestStageV3SettingsReaders(t *testing.T) {
 	home := stageHome(t)
-	dir := filepath.Join(home, ".config", "ryoku")
+	dir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -352,17 +352,17 @@ func TestStageV3SettingsReaders(t *testing.T) {
 	}
 }
 
-// TestStageEngineBinSeam pins the resolution order: the RYOKU_STAGE_ENGINE seam
-// wins, and a bad RYOKU_SHELL_DIR falls back to the PATH name.
+// TestStageEngineBinSeam pins the resolution order: the OMARCHY_SETTINGS_STAGE_ENGINE seam
+// wins, and a bad OMARCHY_SETTINGS_SHELL_DIR falls back to the PATH name.
 func TestStageEngineBinSeam(t *testing.T) {
-	t.Setenv("RYOKU_STAGE_ENGINE", "/opt/ryostage")
+	t.Setenv("OMARCHY_SETTINGS_STAGE_ENGINE", "/opt/ryostage")
 	if got := stageEngineBin(); got != "/opt/ryostage" {
-		t.Fatalf("engine bin = %q, want the RYOKU_STAGE_ENGINE seam", got)
+		t.Fatalf("engine bin = %q, want the OMARCHY_SETTINGS_STAGE_ENGINE seam", got)
 	}
-	t.Setenv("RYOKU_STAGE_ENGINE", "")
-	t.Setenv("RYOKU_SHELL_DIR", "/dev/null")
+	t.Setenv("OMARCHY_SETTINGS_STAGE_ENGINE", "")
+	t.Setenv("OMARCHY_SETTINGS_SHELL_DIR", "/dev/null")
 	if got := stageEngineBin(); got != "ryostage" {
-		t.Fatalf("engine bin with bad RYOKU_SHELL_DIR = %q, want ryostage", got)
+		t.Fatalf("engine bin with bad OMARCHY_SETTINGS_SHELL_DIR = %q, want ryostage", got)
 	}
 }
 
@@ -466,7 +466,7 @@ func TestStageRemoveLayerRejectsSubject(t *testing.T) {
 
 func TestStageRegistryMigrationV1toV3(t *testing.T) {
 	home := stageHome(t)
-	if err := os.MkdirAll(filepath.Join(stateDir(), "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(stateDir(), "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	wpA := filepath.Join(home, "a.png") // static subject + one manual layer
@@ -669,7 +669,7 @@ func TestStageRegistryMalformedJSONIsRetried(t *testing.T) {
 // default, quality/shadow/front carry, and an already-v2 file is left alone.
 func TestStageSettingsFoldV1toV2(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -761,7 +761,7 @@ func TestStageSettingsV2toV3QualityMapping(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.quality, func(t *testing.T) {
 			home := stageHome(t)
-			cfg := filepath.Join(home, ".config", "ryoku")
+			cfg := filepath.Join(home, ".config", "omarchy-settings")
 			if err := os.MkdirAll(cfg, 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -794,7 +794,7 @@ func TestStageSettingsV2toV3QualityMapping(t *testing.T) {
 
 func TestStageSettingsV2toV3SplitAndNoOp(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -891,7 +891,7 @@ func TestStageSettingsV2toV3SplitAndNoOp(t *testing.T) {
 
 func TestStageSettingsMalformedJSONIsRetried(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -917,7 +917,7 @@ func TestStageSettingsMalformedJSONIsRetried(t *testing.T) {
 
 func TestStageSettingsWriteFailureDoesNotMarkMigration(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -947,7 +947,7 @@ func TestStageSettingsWriteFailureDoesNotMarkMigration(t *testing.T) {
 
 func TestStageOldMarkerStillFoldsLegacySettings(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1091,10 +1091,10 @@ func TestPreviewFrameDoesNotReachCommittedConsumers(t *testing.T) {
 
 func TestStageLegacyMigrationV3(t *testing.T) {
 	home := stageHome(t)
-	if err := os.MkdirAll(filepath.Join(stateDir(), "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(stateDir(), "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1240,7 +1240,7 @@ func TestStageLegacyMigrationV3(t *testing.T) {
 // globals keep their tuning on their v2 keys.
 func TestStageLegacySettingsFoldV2(t *testing.T) {
 	home := stageHome(t)
-	cfg := filepath.Join(home, ".config", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}

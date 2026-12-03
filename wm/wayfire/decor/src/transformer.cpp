@@ -20,7 +20,7 @@ wf::geometry_t union_boxes(const wf::geometry_t& first, const wf::geometry_t& se
 }
 }
 
-namespace ryoku::decor
+namespace omarchy::decor
 {
 class decoration_render_instance_t :
     public wf::scene::transformer_render_instance_t<decoration_node_t>
@@ -115,7 +115,7 @@ decoration_node_t::decoration_node_t(
 
 std::string decoration_node_t::stringify() const
 {
-    return "ryoku-decor";
+    return "omarchy-settings-decor";
 }
 
 wf::geometry_t decoration_node_t::get_bounding_box()

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The readers behind state and watch, and the frames they render. The dialect

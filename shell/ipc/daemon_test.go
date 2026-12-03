@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 func TestQsEnvAddsMallocConf(t *testing.T) {
@@ -98,10 +98,10 @@ func TestParseDisabledComponents(t *testing.T) {
 func TestComponentDisabled(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
-	if err := os.MkdirAll(filepath.Join(dir, "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "ryoku", "performance.json"),
+	if err := os.WriteFile(filepath.Join(dir, "omarchy-settings", "performance.json"),
 		[]byte(`{"disabledComponents":["overview","shell"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// QML view of the daemon `network` topic (ryoku/shell/ipc/network.go) for the
+// QML view of the daemon `network` topic (omarchy/shell/ipc/network.go) for the
 // Hub's Connections Ethernet, DNS and VPN tabs. NetworkManager lives in the shell
 // daemon, so the Hub never reads it or calls nmcli for these: `subscribe
 // network` streams the full frame on connect and on every change, and actions
@@ -30,7 +30,7 @@ Singleton {
     readonly property string dnsProvider: root.dns.provider || "dhcp"
     readonly property var dnsServers: Array.isArray(root.dns.servers) ? root.dns.servers : []
 
-    readonly property string sockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ryoku-shell.sock"
+    readonly property string sockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omarchy-settings-shell.sock"
 
     // `completion(ok, error, result)` gets the daemon's answer, or a failure
     // once the call has waited 30 s: a DNS change waits on authorization and a

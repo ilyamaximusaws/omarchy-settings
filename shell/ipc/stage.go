@@ -110,7 +110,7 @@ func logStage(what string, err error) {
 
 // --- paths -----------------------------------------------------------------
 
-func stageWallsPath() string { return filepath.Join(stateDir(), "ryoku", "stage-walls.json") }
+func stageWallsPath() string { return filepath.Join(stateDir(), "omarchy-settings", "stage-walls.json") }
 func stageDir() string       { return filepath.Join(os.Getenv("HOME"), "Pictures", "Stage") }
 
 func stageStem(source string) string {
@@ -242,7 +242,7 @@ func stageCutFor(mode stageEffect) stageCut {
 	if mode != stageEffectDepth && mode != stageEffectParallax {
 		return cut
 	}
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return cut
 	}
@@ -280,7 +280,7 @@ func stageCutFor(mode stageEffect) stageCut {
 
 func stageSpatialModel() string {
 	id := "small"
-	if dir := ryokuConfigDir(); dir != "" {
+	if dir := appConfigDir(); dir != "" {
 		b, err := os.ReadFile(filepath.Join(dir, "stage.json"))
 		if err == nil {
 			var m struct {
@@ -303,7 +303,7 @@ func stageSpatialModel() string {
 
 // Missing settings keep the depth backdrop enabled.
 func stageDepthBackdrop() bool {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return true
 	}
@@ -324,14 +324,14 @@ func stageDepthBackdrop() bool {
 
 // --- engine ----------------------------------------------------------------
 
-// stageEngineBin resolves the ryostage helper. RYOKU_STAGE_ENGINE is the test /
-// out-of-tree seam; a dev run reaches it under RYOKU_SHELL_DIR; otherwise it is
+// stageEngineBin resolves the ryostage helper. OMARCHY_SETTINGS_STAGE_ENGINE is the test /
+// out-of-tree seam; a dev run reaches it under OMARCHY_SETTINGS_SHELL_DIR; otherwise it is
 // on PATH once packaged.
 func stageEngineBin() string {
-	if bin := os.Getenv("RYOKU_STAGE_ENGINE"); bin != "" {
+	if bin := os.Getenv("OMARCHY_SETTINGS_STAGE_ENGINE"); bin != "" {
 		return bin
 	}
-	if dir := os.Getenv("RYOKU_SHELL_DIR"); dir != "" {
+	if dir := os.Getenv("OMARCHY_SETTINGS_SHELL_DIR"); dir != "" {
 		p := filepath.Join(dir, "scripts", "ryostage")
 		if isFile(p) {
 			return p
@@ -846,15 +846,15 @@ type stageWallsV1 struct {
 }
 
 func stageMigrationMarker() string {
-	return filepath.Join(stateDir(), "ryoku", "migrations", "ryostage-v2-safe-fold")
+	return filepath.Join(stateDir(), "omarchy-settings", "migrations", "ryostage-v2-safe-fold")
 }
 
 func stageV3MigrationMarker() string {
-	return filepath.Join(stateDir(), "ryoku", "migrations", "ryostage-v3-modes")
+	return filepath.Join(stateDir(), "omarchy-settings", "migrations", "ryostage-v3-modes")
 }
 
 func oldStageMigrationMarker() string {
-	return filepath.Join(stateDir(), "ryoku", "migrations", "ryostage-v2")
+	return filepath.Join(stateDir(), "omarchy-settings", "migrations", "ryostage-v2")
 }
 
 // Write migration markers last so interrupted folds retry safely.
@@ -991,7 +991,7 @@ type legacyParallaxWalls struct {
 	Layers map[string][]legacyParallaxLayer `json:"layers"`
 }
 
-func legacyDepthWallsPath() string { return filepath.Join(stateDir(), "ryoku", "depth-walls.json") }
+func legacyDepthWallsPath() string { return filepath.Join(stateDir(), "omarchy-settings", "depth-walls.json") }
 func legacyDepthDir() string       { return filepath.Join(os.Getenv("HOME"), "Pictures", "Depth") }
 func legacyParallaxDir() string    { return filepath.Join(os.Getenv("HOME"), "Pictures", "Parallax") }
 func legacyLayersPath() string     { return filepath.Join(legacyParallaxDir(), "layers.pz") }
@@ -1342,7 +1342,7 @@ func legacyStageCutFor(tier string, models stageModels) stageCut {
 // A malformed source is never replaced, and the caller cannot commit the
 // migration marker until every required write succeeds.
 func migrateStageSettings() error {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return nil
 	}
@@ -1381,7 +1381,7 @@ func migrateStageSettings() error {
 }
 
 func migrateStageSettingsV3() error {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return nil
 	}
@@ -1768,7 +1768,7 @@ func (d *daemon) startStage() {
 	migrateStage()
 	d.publishStage()
 	go d.stageWorker()
-	if dir := ryokuConfigDir(); dir != "" {
+	if dir := appConfigDir(); dir != "" {
 		go d.watchFile(filepath.Join(dir, "stage.json"), d.scheduleStage)
 	}
 }

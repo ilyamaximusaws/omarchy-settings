@@ -1,8 +1,9 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 // The Profile edit toolbar: a bottom bar shown in EDIT mode. It carries only what
 // has no home on the plate itself, the preset + hero side and the share /

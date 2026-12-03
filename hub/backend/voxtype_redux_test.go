@@ -16,7 +16,7 @@ func TestReduxInstalledPresetAndSwitching(t *testing.T) {
 	os.MkdirAll(bin, 0700)
 	log := filepath.Join(root, "calls")
 	host := "#!/bin/sh\nif [ \"$1\" = init ]; then echo systemd; exit 0; fi\nprintf '%s\\n' \"$*\" >> '" + log + "'\n"
-	os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte(host), 0700)
+	os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte(host), 0700)
 	t.Setenv("PATH", bin)
 	if reduxInstalled() {
 		t.Fatal("Redux installed without files")
@@ -48,7 +48,7 @@ func TestReduxInstalledPresetAndSwitching(t *testing.T) {
 	if err := configureReduxService(true, true); err != nil {
 		t.Fatal(err)
 	}
-	current := filepath.Join(configHome(), "systemd/user/voxtype.service.d/ryoku-redux.conf")
+	current := filepath.Join(configHome(), "systemd/user/voxtype.service.d/omarchy-settings-redux.conf")
 	if !strings.Contains(readFileString(current), "Requires=voxtype-redux.service") {
 		t.Fatal("missing worker dependency")
 	}

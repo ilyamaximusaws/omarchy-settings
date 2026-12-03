@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 
 // Profile, the dossier (DESIGN.md section 9) -- the plate users screenshot for a
@@ -44,7 +44,7 @@ Item {
     Process {
         id: idp
         running: true
-        command: ["sh", "-c", "id=$(cat /etc/machine-id 2>/dev/null); echo $id; b=$(stat -c %W / 2>/dev/null); if [ ${b:-0} -gt 0 ]; then date -d @$b +%Y%m%d; else ryoku-host pkg installed-at ryoku-desktop 2>/dev/null; fi"]
+        command: ["sh", "-c", "id=$(cat /etc/machine-id 2>/dev/null); echo $id; b=$(stat -c %W / 2>/dev/null); if [ ${b:-0} -gt 0 ]; then date -d @$b +%Y%m%d; else omarchy-settings-host pkg installed-at omarchy-settings-desktop 2>/dev/null; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n");
@@ -546,7 +546,7 @@ Item {
                 height: hero.height * pg.f("hero.zoom", 1.0)
                 x: (hero.width - width) * pg.f("hero.focalX", 0.5)
                 y: (hero.height - height) * pg.f("hero.focalY", 0.4)
-                source: hero.src.length > 0 ? ("file://" + (Quickshell.env("HOME") || "") + "/.config/ryoku/profile/" + hero.src) : ""
+                source: hero.src.length > 0 ? ("file://" + (Quickshell.env("HOME") || "") + "/.config/omarchy/profile/" + hero.src) : ""
                 dotScale: pg.f("hero.dither", 1.0)
                 invert: pg.f("hero.invert", false)
                 fillMode: Image.PreserveAspectCrop
@@ -1028,7 +1028,7 @@ Item {
         id: grabTimer
         interval: 60
         onTriggered: {
-            const path = Paths.picturesDir + "/ryoku-profile-" + Qt.formatDate(new Date(), "yyyyMMdd") + ".png";
+            const path = Paths.picturesDir + "/omarchy-settings-profile-" + Qt.formatDate(new Date(), "yyyyMMdd") + ".png";
             pg.grabToImage(function (res) { res.saveToFile(path); pg.grabbing = false; }, Qt.size(pg.width * 2, pg.height * 2));
         }
     }
@@ -1039,7 +1039,7 @@ Item {
         foldersOnly: true
         startFolder: "file://" + (Quickshell.env("HOME") || "")
         onPicked: (p) => {
-            profileProc.command = ["ryoku-hub", "profile", "export", ("" + p).replace("file://", "") + "/ryoku-" + pg.fv(SysInfo.sysUser) + ".ryoprofile"];
+            profileProc.command = ["omarchy-settings-hub", "profile", "export", ("" + p).replace("file://", "") + "/omarchy-settings-" + pg.fv(SysInfo.sysUser) + ".ryoprofile"];
             profileProc.running = true;
             exportDlg.active = false;
         }
@@ -1047,11 +1047,11 @@ Item {
     }
     PickFile {
         id: importDlg
-        title: I18n.tr("Open a Ryoku profile")
+        title: I18n.tr("Open a OmarchySettings profile")
         fileFilters: ["*.ryoprofile"]
         startFolder: "file://" + (Quickshell.env("HOME") || "")
         onPicked: (p) => {
-            profileProc.command = ["ryoku-hub", "profile", "import", ("" + p).replace("file://", "")];
+            profileProc.command = ["omarchy-settings-hub", "profile", "import", ("" + p).replace("file://", "")];
             profileProc.running = true;
             importDlg.active = false;
         }

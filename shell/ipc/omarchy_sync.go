@@ -23,7 +23,7 @@ var (
 )
 
 func isOmarchySession() bool {
-	if os.Getenv("RYOKU_FULL_SHELL") == "1" {
+	if os.Getenv("OMARCHY_SETTINGS_FULL_SHELL") == "1" {
 		return false
 	}
 	omarchySessionOnce.Do(func() {
@@ -408,7 +408,7 @@ func autoStartDaemonIfNeeded() {
 	}
 	exe, err := os.Executable()
 	if err != nil {
-		exe = "ryoku-shell"
+		exe = "omarchy-settings-shell"
 	}
 	cmd := exec.Command(exe, "daemon")
 	devNull, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)

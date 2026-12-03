@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // stubRequest pins the dialect: the readers must accept the replies wayfire

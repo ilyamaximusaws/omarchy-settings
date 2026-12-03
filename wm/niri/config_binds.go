@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The niri binds block. niri has no unbind directive and rejects a duplicate
 // chord inside one block, so rebinds.kdl cannot subtract from a seeded block the
 // way the Hyprland split does: it must be the sole, total source of binds. This
-// file translates the shipped Ryoku bind catalogue (ryoku/wm/binds.go) into
+// file translates the shipped Omarchy Settings bind catalogue (omarchy/wm/binds.go) into
 // niri's own action vocabulary and folds the store's rebinds, unbinds and custom
 // binds into it, resolving every chord collision to exactly one winner (custom
 // over rebound default over static default) so the emitted config never carries
@@ -51,7 +51,7 @@ var hasProgram = wm.HasProgram
 
 // defaultBinds maps each catalogue id to niri's expression of it. Compositor
 // behaviours become niri actions; app and shell launches spawn the same commands
-// (shell surfaces go through ryoku-shell, whose openSurface bus is compositor
+// (shell surfaces go through omarchy-settings-shell, whose openSurface bus is compositor
 // agnostic); niri's own overview takes the workspace overview. Behaviours niri
 // cannot perform (pin, the scratchpad, mouse-button drag, desktop blocks) carry
 // a reason so the legend reports them instead of hiding them, and a bind whose
@@ -151,58 +151,58 @@ func shippedBinds() map[string]niriBind {
 		"display.moveWorkspace.right": {action: "move-workspace-to-monitor-right"},
 		"display.moveWorkspace.up":    {action: "move-workspace-to-monitor-up"},
 		"display.moveWorkspace.down":  {action: "move-workspace-to-monitor-down"},
-		"display.cycle":               {action: spawnArgs("ryoku-wm-niri", "act", "output.cycle")},
+		"display.cycle":               {action: spawnArgs("omarchy-settings-wm-niri", "act", "output.cycle")},
 
 		// Apps
-		"app.terminal": {action: spawnArgs("ryoku-app", "terminal")},
-		"app.files":    {action: spawnArgs("ryoku-app", "files")},
-		"app.browser":  {action: spawnArgs("ryoku-app", "browser")},
-		"app.editor":   {action: spawnArgs("ryoku-app", "editor")},
-		"app.notes":    {action: spawnArgs("ryoku-app", "notes")},
+		"app.terminal": {action: spawnArgs("omarchy-settings-app", "terminal")},
+		"app.files":    {action: spawnArgs("omarchy-settings-app", "files")},
+		"app.browser":  {action: spawnArgs("omarchy-settings-app", "browser")},
+		"app.editor":   {action: spawnArgs("omarchy-settings-app", "editor")},
+		"app.notes":    {action: spawnArgs("omarchy-settings-app", "notes")},
 		"app.yazi":     {action: spawnArgs("kitty", "-e", "yazi")},
 		"app.ryotunes": {action: spawnArgs("ryotunes")},
 
 		// Shell
-		"shell.launcher":          {action: spawnArgs("ryoku-shell", "launcher")},
-		"shell.ask":               {action: spawnArgs("ryoku-shell", "ask")},
-		"shell.rashin":            {action: spawnSh("ryoku-summon Rashin flock -n -o /tmp/rashin-app.lock rashin-app")},
-		"shell.cheatsheet":        {action: spawnArgs("ryoku-shell", "cheatsheet")},
-		"shell.gamebar":           {action: spawnArgs("ryoku-shell", "gamebar"), ignoreInhibitor: true},
-		"shell.lock":              {action: spawnArgs("ryoku-shell", "lock")},
-		"shell.quicksettings":     {action: spawnArgs("ryoku-shell", "quicksettings"), ignoreInhibitor: true},
+		"shell.launcher":          {action: spawnArgs("omarchy-settings-shell", "launcher")},
+		"shell.ask":               {action: spawnArgs("omarchy-settings-shell", "ask")},
+		"shell.rashin":            {action: spawnSh("omarchy-settings-summon Rashin flock -n -o /tmp/rashin-app.lock rashin-app")},
+		"shell.cheatsheet":        {action: spawnArgs("omarchy-settings-shell", "cheatsheet")},
+		"shell.gamebar":           {action: spawnArgs("omarchy-settings-shell", "gamebar"), ignoreInhibitor: true},
+		"shell.lock":              {action: spawnArgs("omarchy-settings-shell", "lock")},
+		"shell.quicksettings":     {action: spawnArgs("omarchy-settings-shell", "quicksettings"), ignoreInhibitor: true},
 		"shell.wallpaper":         {action: spawnArgs("ryogami", "wallpaper", "ui")},
 		"shell.wallpaperRandom":   {action: spawnArgs("ryogami", "wallpaper", "random")},
-		"shell.ryovm":             {action: spawnSh("ryoku-summon ryovm " + wm.QmlEnv + " flock -n -o /tmp/ryovm.lock qs -c ryovm")},
-		"shell.clipboard":         {action: spawnArgs("ryoku-shell", "clipboard")},
-		"shell.visualizer":        {action: spawnArgs("ryoku-shell", "visualizer")},
-		"shell.visualizerOverlay": {action: spawnArgs("ryoku-shell", "visualizer-overlay")},
-		"shell.visualizerPlace":   {action: spawnArgs("ryoku-shell", "visualizer-place")},
-		"shell.voice":             {action: spawnArgs("ryoku-shell", "voice"), noRepeat: true},
-		"shell.settings":          {action: spawnArgs("ryoku-shell", "settings")},
-		"shell.stageEditor":       {action: spawnArgs("ryoku-shell", "hub", "open", "widgets")},
-		"shell.screenshot":        {action: spawnSh(wm.QmlEnv + " ryoku-cmd-ryoshot")},
-		"shell.screenshotPrint":   {action: spawnSh(wm.QmlEnv + " ryoku-cmd-ryoshot")},
-		"shell.screenshotMonitor": {action: spawnSh(wm.QmlEnv + " RYOSHOT_MODE=monitor ryoku-cmd-ryoshot")},
+		"shell.ryovm":             {action: spawnSh("omarchy-settings-summon ryovm " + wm.QmlEnv + " flock -n -o /tmp/ryovm.lock qs -c ryovm")},
+		"shell.clipboard":         {action: spawnArgs("omarchy-settings-shell", "clipboard")},
+		"shell.visualizer":        {action: spawnArgs("omarchy-settings-shell", "visualizer")},
+		"shell.visualizerOverlay": {action: spawnArgs("omarchy-settings-shell", "visualizer-overlay")},
+		"shell.visualizerPlace":   {action: spawnArgs("omarchy-settings-shell", "visualizer-place")},
+		"shell.voice":             {action: spawnArgs("omarchy-settings-shell", "voice"), noRepeat: true},
+		"shell.settings":          {action: spawnArgs("omarchy-settings-shell", "settings")},
+		"shell.stageEditor":       {action: spawnArgs("omarchy-settings-shell", "hub", "open", "widgets")},
+		"shell.screenshot":        {action: spawnSh(wm.QmlEnv + " omarchy-settings-cmd-ryoshot")},
+		"shell.screenshotPrint":   {action: spawnSh(wm.QmlEnv + " omarchy-settings-cmd-ryoshot")},
+		"shell.screenshotMonitor": {action: spawnSh(wm.QmlEnv + " RYOSHOT_MODE=monitor omarchy-settings-cmd-ryoshot")},
 		"shell.colorPicker":       {action: spawnArgs("hyprpicker", "-a")},
-		"shell.restartAudio":      {action: spawnArgs("ryoku-restart-audio")},
+		"shell.restartAudio":      {action: spawnArgs("omarchy-settings-restart-audio")},
 		"shell.inhibitShortcuts":  {action: "toggle-keyboard-shortcuts-inhibit", ignoreInhibitor: true},
 
 		// Media. Locked in the catalogue, so genBinds emits allow-when-locked.
-		"media.volumeUp":   {action: spawnArgs("ryoku-volume", "up")},
-		"media.volumeDown": {action: spawnArgs("ryoku-volume", "down")},
+		"media.volumeUp":   {action: spawnArgs("omarchy-settings-volume", "up")},
+		"media.volumeDown": {action: spawnArgs("omarchy-settings-volume", "down")},
 		"media.mute":       {action: spawnArgs("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"), noRepeat: true},
 		"media.micMute":    {action: spawnArgs("wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"), noRepeat: true},
-		"media.play":       {action: spawnArgs("ryoku-media", "play-pause"), noRepeat: true},
-		"media.pause":      {action: spawnArgs("ryoku-media", "pause"), noRepeat: true},
+		"media.play":       {action: spawnArgs("omarchy-settings-media", "play-pause"), noRepeat: true},
+		"media.pause":      {action: spawnArgs("omarchy-settings-media", "pause"), noRepeat: true},
 		"media.next":       {action: spawnArgs("playerctl", "next")},
 		"media.prev":       {action: spawnArgs("playerctl", "previous")},
 
 		// Hardware
-		"hardware.brightnessUp":   {action: spawnArgs("ryoku-cmd-brightness", "+5")},
-		"hardware.brightnessDown": {action: spawnArgs("ryoku-cmd-brightness", "-5")},
-		"hardware.touchpadToggle": {action: spawnArgs("ryoku-wm-niri", "act", "input.touchpad", "toggle")},
-		"hardware.touchpadOn":     {action: spawnArgs("ryoku-wm-niri", "act", "input.touchpad", "on")},
-		"hardware.touchpadOff":    {action: spawnArgs("ryoku-wm-niri", "act", "input.touchpad", "off")},
+		"hardware.brightnessUp":   {action: spawnArgs("omarchy-settings-cmd-brightness", "+5")},
+		"hardware.brightnessDown": {action: spawnArgs("omarchy-settings-cmd-brightness", "-5")},
+		"hardware.touchpadToggle": {action: spawnArgs("omarchy-settings-wm-niri", "act", "input.touchpad", "toggle")},
+		"hardware.touchpadOn":     {action: spawnArgs("omarchy-settings-wm-niri", "act", "input.touchpad", "on")},
+		"hardware.touchpadOff":    {action: spawnArgs("omarchy-settings-wm-niri", "act", "input.touchpad", "off")},
 
 		// Mouse
 		"mouse.move":   {reason: "niri moves windows with Mod and drag natively."},
@@ -445,7 +445,7 @@ func bindRows(s niriStore) []wm.BindRow {
 	}
 
 	// niri exclusives would follow here, titled with the compositor's name. Every
-	// niri behaviour Ryoku binds now carries a catalogue id, so there are none;
+	// niri behaviour Omarchy Settings binds now carries a catalogue id, so there are none;
 	// the section stays a home for a future niri-only bind.
 
 	// Custom binds from desktop.keybinds, in store order. A degenerate bind with

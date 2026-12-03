@@ -17,8 +17,8 @@ const catalogueFixture = `[
     "desc": "The mark that opens the launcher and this panel.",
     "settings": [
       { "key": "launcherLogoMode", "type": "choice", "label": "Mark", "options": ["text", "icon"] },
-      { "key": "launcherLogoText", "type": "choice", "label": "Wordmark", "options": ["ryoku", "omarchy", "hyprland", "arch", "omacom"] },
-      { "key": "launcherLogoIcon", "type": "choice", "label": "Glyph", "options": ["ryoku", "arch", "dragon"] } ] },
+      { "key": "launcherLogoText", "type": "choice", "label": "Wordmark", "options": ["omarchy", "omarchy", "hyprland", "arch", "omacom"] },
+      { "key": "launcherLogoIcon", "type": "choice", "label": "Glyph", "options": ["omarchy", "arch", "dragon"] } ] },
   { "id": "workspaces", "gid": "G2",  "label": "Workspaces",      "gloss": "間",   "category": "Bar",
     "settings": [
       { "key": "workspaceMode",     "type": "choice", "label": "Shown",            "options": ["active", "5", "10"] },
@@ -322,7 +322,7 @@ func barTestDaemon(t *testing.T) *daemon {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "data"))
 	t.Setenv("RYOSTORE_PLUGINS_DIR", "")
-	t.Setenv("RYOKU_PLUGINS_DIR", "")
+	t.Setenv("OMARCHY_SETTINGS_PLUGINS_DIR", "")
 
 	d := &daemon{}
 	d.settings = newSettingsStore(filepath.Join(root, "shell.json"))
@@ -543,7 +543,7 @@ func TestBarCatalogWithPlugin(t *testing.T) {
 	t.Setenv("RYOSTORE_PLUGINS_DIR", pluginsDir)
 
 	// Enable it on the bar through plugins.json.
-	pj := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "ryoku")
+	pj := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "omarchy-settings")
 	if err := os.MkdirAll(pj, 0o755); err != nil {
 		t.Fatal(err)
 	}

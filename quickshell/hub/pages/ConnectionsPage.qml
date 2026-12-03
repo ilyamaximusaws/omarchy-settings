@@ -7,8 +7,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Bluetooth
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 
 // Connections (SYSTEM). A self-contained, full-bleed pluggable page: its own
@@ -99,7 +99,7 @@ Item {
 
     Process {
         id: killStatus
-        command: ["ryoku-host", "network", "kill", "status"]
+        command: ["omarchy-settings-host", "network", "kill", "status"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -125,7 +125,7 @@ Item {
     Process {
         id: killSetProc
         property string target: ""
-        command: ["ryoku-host", "network", "kill", target]
+        command: ["omarchy-settings-host", "network", "kill", target]
         stderr: StdioCollector {}
         onExited: function(exitCode) {
             pg.killBusy = false;
@@ -271,7 +271,7 @@ Item {
     }
 
     // a small tappable pill (Pair / Disconnect / Show / Hide). 22 tall so it
-    // sits inside a device tile; a shorter sibling of Ryoku.Ui Btn.
+    // sits inside a device tile; a shorter sibling of OmarchySettings.Ui Btn.
     component MiniPill: Rectangle {
         id: mp
         property string text: ""
@@ -597,7 +597,7 @@ Item {
             if (wifi.backendBusy || choice === wifi.wifiBackend)
                 return;
             wifi.backendBusy = true;
-            backendSetProc.command = ["ryoku-host", "network", "wifi-backend", "set", choice];
+            backendSetProc.command = ["omarchy-settings-host", "network", "wifi-backend", "set", choice];
             backendSetProc.running = true;
         }
 
@@ -757,7 +757,7 @@ Item {
             wifi.attemptAutoOff = wifi.knownProfiles[ssid] === true && wifi.autoconnectMap[ssid] === false;
             wifi.pendingPw = pw;
             wifi.fallbackPw = pw;
-            connProc.command = ["ryoku-hub", "wifi", "connect", ssid];
+            connProc.command = ["omarchy-settings-hub", "wifi", "connect", ssid];
             connProc.stdinEnabled = true;
             connProc.running = true;
         }
@@ -948,7 +948,7 @@ Item {
                 stdinEnabled = false;
             }
             onExited: function(exitCode) {
-                // ryoku-hub exits 3 when the daemon did not run the join (it never
+                // omarchy-settings-hub exits 3 when the daemon did not run the join (it never
                 // answered, or answered with anything but a rejected password),
                 // so the join falls back to nmcli
                 if (wifi.attemptViaDaemon && exitCode === 3 && wifi.fallbackPw.length) {
@@ -1065,7 +1065,7 @@ Item {
         // Read the current NM Wi-Fi backend through the host seam.
         Process {
             id: backendGetProc
-            command: ["ryoku-host", "network", "wifi-backend", "get"]
+            command: ["omarchy-settings-host", "network", "wifi-backend", "get"]
             stdout: StdioCollector {
                 onStreamFinished: {
                     var v = this.text.trim();
@@ -1782,14 +1782,14 @@ Item {
                 bt.adapter.discovering = false;
             bt.pairingAddress = d.address;
             bt.failedAddress = "";
-            pairProc.command = ["ryoku-bluetooth-link", d.address];
+            pairProc.command = ["omarchy-settings-bluetooth-link", d.address];
             pairProc.running = true;
         }
 
         // Keep the fresh-install default on, but persist every explicit choice.
         // The helper can recover a soft-blocked radio before BlueZ has an adapter.
         function setAdapterEnabled(v) {
-            Quickshell.execDetached(["ryoku-bluetooth-power", v ? "on" : "off"]);
+            Quickshell.execDetached(["omarchy-settings-bluetooth-power", v ? "on" : "off"]);
         }
 
         function startService() {
@@ -1837,7 +1837,7 @@ Item {
             }
         }
 
-        // WirePlumber's own setting, read and written through ryoku-bt-audio;
+        // WirePlumber's own setting, read and written through omarchy-settings-bt-audio;
         // unknown until the first read lands, so a missing helper or a stopped
         // WirePlumber leaves the row disabled with the reason shown.
         property bool micKnown: false
@@ -1846,13 +1846,13 @@ Item {
         function setMic(on) {
             if (!bt.micKnown || micWrite.running)
                 return;
-            micWrite.command = ["ryoku-bt-audio", "mic", on ? "on" : "off"];
+            micWrite.command = ["omarchy-settings-bt-audio", "mic", on ? "on" : "off"];
             micWrite.running = true;
         }
 
         Process {
             id: micRead
-            command: ["ryoku-bt-audio", "mic"]
+            command: ["omarchy-settings-bt-audio", "mic"]
             running: true
             stdout: StdioCollector { id: micOut }
             onExited: function(exitCode) {
@@ -1889,7 +1889,7 @@ Item {
         // enable --now so it also survives the next boot.
         Process {
             id: svcProc
-            command: ["pkexec", "ryoku-host", "svc", "--system", "enable", "--now", "bluetooth"]
+            command: ["pkexec", "omarchy-settings-host", "svc", "--system", "enable", "--now", "bluetooth"]
             stdout: StdioCollector {}
             stderr: StdioCollector {}
             onExited: function(exitCode) {
@@ -2278,7 +2278,7 @@ Item {
 
     // ── Hotspot subtab ───────────────────────────────────────────────────────
 
-    // brings the persistent RyokuHotspot NetworkManager profile up/down through
+    // brings the persistent OmarchySettingsHotspot NetworkManager profile up/down through
     // nmcli, with an editable SSID + WPA2 password. state and credentials read
     // straight from NM on entry. name + password ride in as positional args,
     // NEVER spliced into the shell string.
@@ -2288,7 +2288,7 @@ Item {
         readonly property var devices: (typeof Networking !== "undefined" && Networking && Networking.devices) ? Networking.devices.values : []
         readonly property var wifiDev: hs.devices.find(function(d) { return d && d.type === DeviceType.Wifi }) || null
 
-        readonly property string hsCon: "RyokuHotspot"
+        readonly property string hsCon: "OmarchySettingsHotspot"
         readonly property string hsIface: hs.wifiDev ? (hs.wifiDev.name || "wlan0") : "wlan0"
         property string hsName: "Omarchy"
         property string hsPw: ""
@@ -2513,7 +2513,7 @@ Item {
                     field: "name"
                     label: I18n.tr("Network name")
                     value: hs.hsName
-                    placeholder: "Ryoku"
+                    placeholder: "OmarchySettings"
                     editing: hs.hsEdit === "name"
                     draft: hs.hsDraft
                     onBeginEdit: { hs.hsDraft = value; hs.hsEdit = "name"; }

@@ -1,16 +1,17 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import Quickshell.Io
 
 // The destructive confirmation for a compositor switch. It shows, verbatim from
-// `ryoku-hub wm preview <target>`, what carries over and what the target cannot
+// `omarchy-settings-hub wm preview <target>`, what carries over and what the target cannot
 // honour, then asks the one extra question a switch raises: keep the compositor
 // you are leaving so you can return with no download, or remove it to reclaim
-// the space. Confirming runs `ryoku wm use <target>` in a terminal, using the
+// the space. Confirming runs `omarchy wm use <target>` in a terminal, using the
 // same reversible package transaction as the CLI. Nothing here is spelled per
 // compositor: every name, package and path comes from the preview.
 Item {
@@ -36,7 +37,7 @@ Item {
         sh.switched = false;
         sh.failure = "";
         sh.loading = true;
-        previewProc.command = ["ryoku-hub", "wm", "preview", targetRow.name];
+        previewProc.command = ["omarchy-settings-hub", "wm", "preview", targetRow.name];
         previewProc.running = false;
         previewProc.running = true;
         sh.active = true;
@@ -98,7 +99,7 @@ Item {
         onExited: (code) => {
             sh.switching = false;
             sh.switched = code === 0;
-            sh.failure = code === 0 ? "" : I18n.tr("The switch did not complete. Run ryoku wm use %1 to see why.").arg(sh.targetName);
+            sh.failure = code === 0 ? "" : I18n.tr("The switch did not complete. Run omarchy wm use %1 to see why.").arg(sh.targetName);
         }
     }
 
@@ -118,18 +119,18 @@ Item {
         // terminal for its progress and privilege prompt.
         if (sh.deployed && !removing) {
             sh.switching = true;
-            switchProc.command = ["ryoku", "wm", "use", sh.target.name, "--keep-previous"];
+            switchProc.command = ["omarchy", "wm", "use", sh.target.name, "--keep-previous"];
             switchProc.running = false;
             switchProc.running = true;
             return;
         }
-        var line = "ryoku wm use " + sh.shq(sh.target.name)
+        var line = "omarchy wm use " + sh.shq(sh.target.name)
             + (removing ? " --remove-previous" : " --keep-previous");
         line += "; echo; read -n1 -rsp " + sh.shq(I18n.tr("Done. Press any key to close.")) + "; echo";
-        Spawn.runApp(["kitty", "--class", "ryoku-wm-switch", "-e", "sh", "-c", line], { label: "kitty" });
+        Spawn.runApp(["kitty", "--class", "omarchy-settings-wm-switch", "-e", "sh", "-c", line], { label: "kitty" });
         sh.close();
     }
-    function logOut() { Spawn.run(["ryoku", "wm", "act", "session.exit"]); }
+    function logOut() { Spawn.run(["omarchy", "wm", "act", "session.exit"]); }
 
     // dim backdrop: a click outside the card cancels.
     MouseArea { anchors.fill: parent; onClicked: sh.close() }

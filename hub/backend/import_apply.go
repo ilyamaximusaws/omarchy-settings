@@ -29,14 +29,14 @@ type pendingWrite struct {
 	luaCheck bool
 }
 
-// conflictChoice is a decoded conflict decision. mode is "ryoku" (default),
+// conflictChoice is a decoded conflict decision. mode is "omarchy" (default),
 // "mine", or "remap"; remap carries the new chord for the remap case.
 type conflictChoice struct {
 	mode  string
 	remap string
 }
 
-func backupsDir() string { return filepath.Join(configHome(), "ryoku", "import-backups") }
+func backupsDir() string { return filepath.Join(configHome(), "omarchy-settings", "import-backups") }
 
 func applyImport(dec decisions) (applyResult, error) {
 	if strings.TrimSpace(dec.Source) == "" {
@@ -101,7 +101,7 @@ func applyImport(dec decisions) (applyResult, error) {
 		if hpath, ok := findConfig(dec.Source, "hypr", "hyprland.conf"); ok {
 			b, _ := os.ReadFile(hpath)
 			_, hs := parseHyprland(string(b))
-			plan := planBinds(hs.Binds, ryokuShipped(), resolve)
+			plan := planBinds(hs.Binds, shippedBinds(), resolve)
 
 			var userLua []string
 			for _, kb := range plan.keep {
@@ -297,7 +297,7 @@ func planBinds(binds []importBind, shipped map[string]shippedInfo, resolve map[s
 	unbound := map[string]bool{}
 	for i, b := range binds {
 		n := b.Norm
-		ch := resolve[n] // absent => zero value => default ("ryoku")
+		ch := resolve[n] // absent => zero value => default ("omarchy")
 		switch kind[n] {
 		case "shipped":
 			if i != shippedWinner[n] {
@@ -330,7 +330,7 @@ func planBinds(binds []importBind, shipped map[string]shippedInfo, resolve map[s
 				} else if i == dupSecond[n] {
 					plan.keep = append(plan.keep, remapBind(b, ch.remap))
 				}
-			default: // ryoku: keep the first, drop the rest
+			default: // omarchy: keep the first, drop the rest
 				if i == dupFirst[n] {
 					plan.keep = append(plan.keep, b)
 				}
@@ -348,7 +348,7 @@ func remapBind(b importBind, combo string) importBind {
 	return b
 }
 
-// parseChoice decodes a decisions.conflicts value: a bare string ("ryoku" /
+// parseChoice decodes a decisions.conflicts value: a bare string ("omarchy" /
 // "mine") or a { "remap": "<combo>" } object.
 func parseChoice(raw json.RawMessage) conflictChoice {
 	var s string
@@ -410,7 +410,7 @@ var importHostRun = func(name string, args ...string) error {
 }
 
 func snapshotBestEffort(ts string) {
-	_ = importHostRun("ryoku-host", "snapshots", "create", "ryoku config import "+ts)
+	_ = importHostRun("omarchy-settings-host", "snapshots", "create", "omarchy config import "+ts)
 }
 
 // --- write helpers -----------------------------------------------------------
@@ -420,11 +420,11 @@ func layerWrite(app, name, prefix, ts, body string) pendingWrite {
 	return pendingWrite{path: target, content: []byte(upsertBlock(readFileOr(target), ts, body, prefix))}
 }
 
-// upsertBlock replaces any prior ryoku-import block (idempotent re-import) then
+// upsertBlock replaces any prior omarchy-settings-import block (idempotent re-import) then
 // appends the new one, so a re-scan overwrites rather than stacks.
 func upsertBlock(existing, ts, body, prefix string) string {
 	cleaned := removeImportBlock(existing, prefix)
-	block := prefix + " >>> ryoku-import " + ts + " >>>\n" + body + prefix + " <<< ryoku-import <<<\n"
+	block := prefix + " >>> omarchy-settings-import " + ts + " >>>\n" + body + prefix + " <<< omarchy-settings-import <<<\n"
 	if strings.TrimSpace(cleaned) == "" {
 		return block
 	}
@@ -440,11 +440,11 @@ func removeImportBlock(s, prefix string) string {
 	inBlock := false
 	for _, l := range lines {
 		t := strings.TrimSpace(l)
-		if strings.HasPrefix(t, prefix+" >>> ryoku-import ") {
+		if strings.HasPrefix(t, prefix+" >>> omarchy-settings-import ") {
 			inBlock = true
 			continue
 		}
-		if inBlock && strings.HasPrefix(t, prefix+" <<< ryoku-import") {
+		if inBlock && strings.HasPrefix(t, prefix+" <<< omarchy-settings-import") {
 			inBlock = false
 			continue
 		}
@@ -461,7 +461,7 @@ func headerComment(prefix, ts, source string) string {
 
 // commentPreserve keeps a raw Hyprland line in user.lua as a valid Lua comment,
 // so an untranslated setting is never lost and never breaks the file.
-func commentPreserve(raw string) string { return "-- ryoku-import: " + raw }
+func commentPreserve(raw string) string { return "-- omarchy-settings-import: " + raw }
 
 // bindApplies reports whether an imported bind will actually take effect:
 // ingestable (a GUI Keybind) or a dispatcher translateBind can render.
@@ -476,7 +476,7 @@ func bindApplies(b importBind) bool {
 // portByHand keeps an untranslatable bind as a valid Lua comment, naming the
 // dispatcher the user must port manually; it does not take effect.
 func portByHand(b importBind) string {
-	return fmt.Sprintf("-- ryoku-import (port by hand: %s): %s", b.Dispatcher, b.Raw)
+	return fmt.Sprintf("-- omarchy-settings-import (port by hand: %s): %s", b.Dispatcher, b.Raw)
 }
 
 // fishBody concatenates config.fish and every functions/ + conf.d/ file into one
@@ -548,12 +548,12 @@ func relPaths(paths []string) []string {
 	return out
 }
 
-// luaContentOK is the write-time syntax gate, mirroring ryoku doctor: luac -p
+// luaContentOK is the write-time syntax gate, mirroring omarchy doctor: luac -p
 // when available, else non-empty with balanced () and {} (a torn write's
 // failure mode).
 func luaContentOK(b []byte) bool {
 	if _, err := exec.LookPath("luac"); err == nil {
-		f, err := os.CreateTemp("", "ryoku-import-*.lua")
+		f, err := os.CreateTemp("", "omarchy-settings-import-*.lua")
 		if err == nil {
 			name := f.Name()
 			_, _ = f.Write(b)

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 func TestWMListIncludesUnavailableReason(t *testing.T) {
@@ -21,18 +21,18 @@ func TestWMListIncludesUnavailableReason(t *testing.T) {
 	bin := t.TempDir()
 	host := `#!/bin/sh
 case "$1:$2:$3" in
-  "pkg:available:$RYOKU_TEST_AVAILABLE_PACKAGE") exit 0 ;;
-  "pkg:why:$RYOKU_TEST_UNAVAILABLE_PACKAGE") printf '%s\n' "$RYOKU_TEST_UNAVAILABLE_REASON"; exit 0 ;;
+  "pkg:available:$OMARCHY_SETTINGS_TEST_AVAILABLE_PACKAGE") exit 0 ;;
+  "pkg:why:$OMARCHY_SETTINGS_TEST_UNAVAILABLE_PACKAGE") printf '%s\n' "$OMARCHY_SETTINGS_TEST_UNAVAILABLE_REASON"; exit 0 ;;
   *) exit 1 ;;
 esac
 `
-	if err := os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte(host), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte(host), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	t.Setenv("RYOKU_TEST_AVAILABLE_PACKAGE", availablePackage)
-	t.Setenv("RYOKU_TEST_UNAVAILABLE_PACKAGE", unavailablePackage)
-	t.Setenv("RYOKU_TEST_UNAVAILABLE_REASON", reason)
+	t.Setenv("OMARCHY_SETTINGS_TEST_AVAILABLE_PACKAGE", availablePackage)
+	t.Setenv("OMARCHY_SETTINGS_TEST_UNAVAILABLE_PACKAGE", unavailablePackage)
+	t.Setenv("OMARCHY_SETTINGS_TEST_UNAVAILABLE_REASON", reason)
 
 	var listErr error
 	out := captureStdout(t, func() { listErr = wmList() })

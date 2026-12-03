@@ -57,11 +57,11 @@ func emptyReloadCoverAsset() reloadCoverAsset {
 }
 
 func reloadCoverDir() string {
-	return filepath.Join(dataHome(), "ryoku", "reload-cover")
+	return filepath.Join(dataHome(), "omarchy-settings", "reload-cover")
 }
 
 func reloadCoverBrandPath() string {
-	return filepath.Join(configHome(), "ryoku", "brand.json")
+	return filepath.Join(configHome(), "omarchy-settings", "brand.json")
 }
 
 func reloadCoverKind(path string) (string, error) {

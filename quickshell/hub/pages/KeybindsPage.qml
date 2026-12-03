@@ -6,8 +6,8 @@ import QtQuick.Shapes
 import Quickshell.Io
 import Quickshell
 import Quickshell.Wayland
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 import "../Combos.js" as Combos
 import "../fuzzy.js" as Fuzzy
@@ -15,7 +15,7 @@ import "../fuzzy.js" as Fuzzy
 // Keybinds (DESIGN.md section 8, SYSTEM). Three surfaces under one head, built
 // for use and not for reading: Shortcuts is the searchable legend (a category
 // rail on the left, one calm content column on the right, read live from
-// `ryoku-hub keybinds`), Apps swaps the launcher roles and rebinds their keys,
+// `omarchy-settings-hub keybinds`), Apps swaps the launcher roles and rebinds their keys,
 // and Custom is the user-bind editor. A full-width fuzzy search sits in the head
 // and drives the legend: type "clw" for Close window, "num 3" for the number-pad
 // family, "screen" for the Displays rows. The legend is the source of truth;
@@ -60,7 +60,7 @@ Item {
 
     Process {
         id: legendGet
-        command: ["ryoku-hub", "keybinds"]
+        command: ["omarchy-settings-hub", "keybinds"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -74,12 +74,12 @@ Item {
 
     // ── app roles (Default Apps, merged into this page) ─────────────────────
     // the swappable launcher roles + candidates + each role's shipped combo,
-    // from `ryoku-hub apps` (installed candidates flagged). Shown on the Apps
+    // from `omarchy-settings-hub apps` (installed candidates flagged). Shown on the Apps
     // tab, where the key rebinds too; the choice is stored in the store's "apps".
     property var roles: []
     Process {
         id: appsGet
-        command: ["ryoku-hub", "apps"]
+        command: ["omarchy-settings-hub", "apps"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -95,7 +95,7 @@ Item {
     property bool shellBusy: false
     Process {
         id: shellGet
-        command: ["ryoku-hub", "shell", "get"]
+        command: ["omarchy-settings-hub", "shell", "get"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -121,7 +121,7 @@ Item {
             return;
         pg.shellBusy = true;
         pg.shellError = "";
-        shellSet.command = ["ryoku-hub", "shell", "set", key];
+        shellSet.command = ["omarchy-settings-hub", "shell", "set", key];
         shellSet.running = true;
     }
     function setZshPrompt(mode) {
@@ -129,7 +129,7 @@ Item {
             return;
         pg.shellBusy = true;
         pg.shellError = "";
-        shellSet.command = ["ryoku-hub", "shell", "prompt", mode];
+        shellSet.command = ["omarchy-settings-hub", "shell", "prompt", mode];
         shellSet.running = true;
     }
 
@@ -139,7 +139,7 @@ Item {
     property bool starshipBusy: false
     Process {
         id: starshipGet
-        command: ["ryoku-hub", "starship", "get"]
+        command: ["omarchy-settings-hub", "starship", "get"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -153,7 +153,7 @@ Item {
     }
     Process {
         id: starshipList
-        command: ["ryoku-hub", "starship", "list"]
+        command: ["omarchy-settings-hub", "starship", "list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -179,7 +179,7 @@ Item {
             return;
         pg.starshipBusy = true;
         pg.starshipError = "";
-        starshipSet.command = ["ryoku-hub", "starship", "set", layout];
+        starshipSet.command = ["omarchy-settings-hub", "starship", "set", layout];
         starshipSet.running = true;
     }
     function setStarshipPalette(mode) {
@@ -187,7 +187,7 @@ Item {
             return;
         pg.starshipBusy = true;
         pg.starshipError = "";
-        starshipSet.command = ["ryoku-hub", "starship", "palette", mode];
+        starshipSet.command = ["omarchy-settings-hub", "starship", "palette", mode];
         starshipSet.running = true;
     }
     function starshipName(id) {
@@ -200,14 +200,14 @@ Item {
     }
     function starshipPreview(id) {
         if (id === "minimal")
-            return "󰉋 ~/ryoku  󰊢 unstable  λ";
+            return "󰉋 ~/omarchy  󰊢 unstable  λ";
         if (id === "two-line")
-            return "╭─ 󰉋 ~/ryoku  󰊢 unstable\n╰─ λ";
+            return "╭─ 󰉋 ~/omarchy  󰊢 unstable\n╰─ λ";
         if (id === "powerline")
-            return "󰉋 ~/ryoku󰊢 unstable 󰔚 1s  λ";
+            return "󰉋 ~/omarchy󰊢 unstable 󰔚 1s  λ";
         if (id === "lean")
-            return "󰉋  ~/ryoku  󰊢 unstable\n❯";
-        return " 󰉋 ~/ryoku    󰊢 unstable \nλ";
+            return "󰉋  ~/omarchy  󰊢 unstable\n❯";
+        return " 󰉋 ~/omarchy    󰊢 unstable \nλ";
     }
     function orderedStarshipLayouts() {
         var order = ["pill", "minimal", "two-line", "powerline", "lean"];
@@ -246,7 +246,7 @@ Item {
 
     // ── the app catalogue + picker overlay (shared: roles + custom binds) ────
     // every installed application as { name, cmd } for the filterable picker; the
-    // command is the parsed Exec, runnable as a keybind or a ryoku-app role.
+    // command is the parsed Exec, runnable as a keybind or a omarchy-settings-app role.
     readonly property var appCatalog: {
         var out = [];
         var src = (typeof DesktopEntries !== "undefined" && DesktopEntries.applications)
@@ -591,7 +591,7 @@ Item {
     }
 
     // ── display tokens for a raw combo, matching the legend keycaps ──────────
-    // mirrors wm.DisplayKeys (ryoku/wm/binds.go) for the chords the recorder can
+    // mirrors wm.DisplayKeys (omarchy/wm/binds.go) for the chords the recorder can
     // produce, so a row rebound in the draft (before the provider recomputes its
     // keys on save) reads exactly like a shipped one. The map is the same set as
     // the backend's displayNames; anything unlisted passes through, except a
@@ -1004,7 +1004,7 @@ Item {
                 Text {
                     width: appsCol.width
                     wrapMode: Text.WordWrap
-                    text: I18n.tr("Pick what each launcher key opens, and rebind the key itself. The key runs the app through ryoku-app, so a swap takes effect on the next press, with no reload.")
+                    text: I18n.tr("Pick what each launcher key opens, and rebind the key itself. The key runs the app through omarchy-settings-app, so a swap takes effect on the next press, with no reload.")
                     color: Tokens.inkMuted; font.family: Tokens.ui
                     font.pixelSize: Tokens.fSmall; lineHeight: 1.3
                 }
@@ -1788,8 +1788,8 @@ Item {
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 wrapMode: Text.WordWrap
                 text: pg.wmCfgPath
-                    ? I18n.tr("Custom shortcuts layered over the ones Ryoku ships and kept in the Hub, so they show in the Shortcuts legend and get conflict-checked. Click record and press the combo -- even SUPER + Q is captured safely -- or type it, e.g. SUPER + J. Binds hand-written in %1 never appear here and are not conflict-checked.").arg(pg.wmCfgPath)
-                    : I18n.tr("Custom shortcuts layered over the ones Ryoku ships and kept in the Hub, so they show in the Shortcuts legend and get conflict-checked. Click record and press the combo -- even SUPER + Q is captured safely -- or type it, e.g. SUPER + J. Binds hand-written in the compositor's own config never appear here and are not conflict-checked.")
+                    ? I18n.tr("Custom shortcuts layered over the ones OmarchySettings ships and kept in the Hub, so they show in the Shortcuts legend and get conflict-checked. Click record and press the combo -- even SUPER + Q is captured safely -- or type it, e.g. SUPER + J. Binds hand-written in %1 never appear here and are not conflict-checked.").arg(pg.wmCfgPath)
+                    : I18n.tr("Custom shortcuts layered over the ones OmarchySettings ships and kept in the Hub, so they show in the Shortcuts legend and get conflict-checked. Click record and press the combo -- even SUPER + Q is captured safely -- or type it, e.g. SUPER + J. Binds hand-written in the compositor's own config never appear here and are not conflict-checked.")
                 color: Tokens.inkMuted; font.family: Tokens.ui; font.pixelSize: Tokens.fSmall
                 lineHeight: 1.3
             }
@@ -2179,7 +2179,7 @@ Item {
         z: 150
         onClicked: pg.closeAppPicker()
 
-        // Ryoku.Ui's AppPicker (the one this page resolves; the hub root's
+        // OmarchySettings.Ui's AppPicker (the one this page resolves; the hub root's
         // AppPicker.qml is not on this directory's import path) emits picked(cmd).
         AppPicker {
             id: appPicker

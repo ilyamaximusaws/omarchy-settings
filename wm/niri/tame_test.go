@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The correction has to fire on exactly one shape, in one window of time, once.

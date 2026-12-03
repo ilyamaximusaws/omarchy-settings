@@ -5,8 +5,8 @@ import QtQuick.Controls
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 
 // Connections > Speedtest: native integration of `omarchy-network-speedtest`

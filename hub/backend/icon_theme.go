@@ -134,7 +134,7 @@ func listIconThemesFromDirs(roots []string) []iconThemeOption {
 }
 
 func iconThemeStatePath() string {
-	return filepath.Join(ryokuConfigDir(), "icon-theme")
+	return filepath.Join(appConfigDir(), "icon-theme")
 }
 
 func storedIconTheme() string {

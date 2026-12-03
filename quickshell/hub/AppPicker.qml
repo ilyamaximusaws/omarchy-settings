@@ -1,9 +1,10 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Quickshell
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 // A filterable list of installed applications -- the same app-picker idea the
 // Keybinds page uses to bind an app to a role. Type to filter, click to choose;

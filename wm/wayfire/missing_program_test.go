@@ -36,13 +36,13 @@ func composedValues(s wayfireStore) map[string]string {
 // its place and names the program, and the window bind, whose program is
 // present, stays bound.
 func TestAbsentProgramDropsItsBind(t *testing.T) {
-	withoutProgram(t, "ryoku-rashin")
+	withoutProgram(t, "omarchy-settings-rashin")
 	s := defaultStore()
 	s.KeybindRebinds = map[string]string{"ALT + Space": "SUPER + CTRL + SHIFT + F12"}
 	got := composedValues(s)
 	for _, option := range []string{"command.binding_shell_ask", "command.command_shell_ask"} {
 		if _, bound := got[option]; bound {
-			t.Fatalf("%s = %q is written without ryoku-rashin", option, got[option])
+			t.Fatalf("%s = %q is written without omarchy-settings-rashin", option, got[option])
 		}
 	}
 	if got["command.binding_shell_rashin"] != "<super> <alt> KEY_SPACE" {
@@ -51,7 +51,7 @@ func TestAbsentProgramDropsItsBind(t *testing.T) {
 	_, report := resolveBinds(s)
 	reported := false
 	for _, u := range report {
-		if u.Key == "desktop.keybinds (default ALT + Space)" && u.Reason == "ryoku-rashin is not installed." {
+		if u.Key == "desktop.keybinds (default ALT + Space)" && u.Reason == "omarchy-settings-rashin is not installed." {
 			reported = true
 		}
 	}
@@ -60,7 +60,7 @@ func TestAbsentProgramDropsItsBind(t *testing.T) {
 	}
 	for _, r := range bindRows(s) {
 		if r.ID == "shell.ask" {
-			if r.Unhonored != "ryoku-rashin is not installed." {
+			if r.Unhonored != "omarchy-settings-rashin is not installed." {
 				t.Fatalf("shell.ask row reason = %q", r.Unhonored)
 			}
 			return
@@ -72,6 +72,6 @@ func TestAbsentProgramDropsItsBind(t *testing.T) {
 func TestPresentProgramKeepsAsk(t *testing.T) {
 	got := composedValues(defaultStore())
 	if got["command.binding_shell_ask"] != "<alt> KEY_SPACE" {
-		t.Fatalf("Ask bind = %q with ryoku-rashin present", got["command.binding_shell_ask"])
+		t.Fatalf("Ask bind = %q with omarchy-settings-rashin present", got["command.binding_shell_ask"])
 	}
 }

@@ -3,29 +3,29 @@
 # Aquamarine can lose an internal panel after cross-GPU commits, so panel ownership gates pins.
 # stable device names: AQ_DRM_DEVICES uses ':' as separator, so the colon-laden
 # by-path names are out, and bare /dev/dri/cardN can shuffle across boots.
-# 90-ryoku-gpu.rules symlinks each GPU by PCI slot to a colon-free, boot-stable
-# /dev/dri/ryoku-gpu-<slot>. without that rule we fall back to current cardN.
+# 90-omarchy-settings-gpu.rules symlinks each GPU by PCI slot to a colon-free, boot-stable
+# /dev/dri/omarchy-settings-gpu-<slot>. without that rule we fall back to current cardN.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR
-# shellcheck source=ryoku-gpu-detect
-source "$SCRIPT_DIR/ryoku-gpu-detect"
+# shellcheck source=omarchy-settings-gpu-detect
+source "$SCRIPT_DIR/omarchy-settings-gpu-detect"
 
 # the Hyprland drop-in we write to (require()d by hyprland.lua).
-GPU_CONF_DEFAULT="${RYOKU_GPU_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/gpu.lua}"
+GPU_CONF_DEFAULT="${OMARCHY_SETTINGS_GPU_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/gpu.lua}"
 # the niri drop-in we write to (included by niri's config.kdl).
-NIRI_CONF_DEFAULT="${RYOKU_GPU_NIRI_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/gpu.kdl}"
+NIRI_CONF_DEFAULT="${OMARCHY_SETTINGS_GPU_NIRI_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/gpu.kdl}"
 # udev rule destination and source. In a checkout the rule lives beside this
 # script; packages put the script on PATH and the rule in udev's vendor dir.
-UDEV_RULE="${RYOKU_GPU_UDEV_RULE:-/etc/udev/rules.d/90-ryoku-gpu.rules}"
-if [[ -n ${RYOKU_GPU_RULE_SRC:-} ]]; then
-  RULE_SRC=$RYOKU_GPU_RULE_SRC
-elif [[ -f $SCRIPT_DIR/90-ryoku-gpu.rules ]]; then
-  RULE_SRC=$SCRIPT_DIR/90-ryoku-gpu.rules
+UDEV_RULE="${OMARCHY_SETTINGS_GPU_UDEV_RULE:-/etc/udev/rules.d/90-omarchy-settings-gpu.rules}"
+if [[ -n ${OMARCHY_SETTINGS_GPU_RULE_SRC:-} ]]; then
+  RULE_SRC=$OMARCHY_SETTINGS_GPU_RULE_SRC
+elif [[ -f $SCRIPT_DIR/90-omarchy-settings-gpu.rules ]]; then
+  RULE_SRC=$SCRIPT_DIR/90-omarchy-settings-gpu.rules
 else
-  RULE_SRC=/usr/lib/udev/rules.d/90-ryoku-gpu.rules
+  RULE_SRC=/usr/lib/udev/rules.d/90-omarchy-settings-gpu.rules
 fi
 
 # ── AQ_DRM_DEVICES value assembly ─────────────────────────────────────────────
@@ -86,19 +86,19 @@ emit_snippet() {
     return 0
   fi
   # A pin forced onto a laptop is deliberate: mark it so `check-pin` (and the
-  # ryoku doctor behind it) never reverts an override the user asked for.
-  if [[ ${RYOKU_GPU_FORCE:-0} == "1" ]]; then
-    forced_marker="-- ryoku-gpu-forced: RYOKU_GPU_FORCE=1 override; check-pin leaves this pin alone
+  # omarchy doctor behind it) never reverts an override the user asked for.
+  if [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} == "1" ]]; then
+    forced_marker="-- omarchy-settings-gpu-forced: OMARCHY_SETTINGS_GPU_FORCE=1 override; check-pin leaves this pin alone
 "
   fi
   cat <<EOF
--- Managed by ryoku-gpu. Pins Hyprland's primary render device to the strongest
+-- Managed by omarchy-settings-gpu. Pins Hyprland's primary render device to the strongest
 -- GPU when that GPU also owns the laptop panel. The leftmost device is the
 -- primary renderer; the rest stay listed so monitors wired to them work through
 -- render offload. The env is read once at compositor start, so a change takes
 -- effect on the next Hyprland login.
--- ryoku-gpu-primary: $primary
-${mode:+-- ryoku-gpu-mode: $mode
+-- omarchy-settings-gpu-primary: $primary
+${mode:+-- omarchy-settings-gpu-mode: $mode
 }${forced_marker}hl.env("AQ_DRM_DEVICES", "$value")
 
 -- Reverse PRIME composites the cursor on the primary GPU but scans it out on the
@@ -112,19 +112,19 @@ EOF
 emit_route_snippet() {
   local value="$1" primary="$2" mode="${3:-}"
   cat <<EOF
--- Managed by ryoku-gpu. Performance on a laptop whose panel is wired to another
+-- Managed by omarchy-settings-gpu. Performance on a laptop whose panel is wired to another
 -- GPU: $primary renders the desktop only when a monitor is plugged into it at
 -- login. Without one, Hyprland keeps its own panel-safe selection. The env is
 -- read once at compositor start, so a change takes effect on the next login.
--- ryoku-gpu-primary: $primary
--- ryoku-gpu-route: external
-${mode:+-- ryoku-gpu-mode: $mode
+-- omarchy-settings-gpu-primary: $primary
+-- omarchy-settings-gpu-route: external
+${mode:+-- omarchy-settings-gpu-mode: $mode
 }
 -- A monitor wired to a GPU other than the renderer gets its cursor across GPUs
 -- either way, and the hardware cursor plane cannot reliably import that buffer.
 hl.config({ cursor = { no_hardware_cursors = true } })
 
-local probe = io.popen("ryoku-gpu drives-screen $primary 2>/dev/null")
+local probe = io.popen("omarchy-settings-gpu drives-screen $primary 2>/dev/null")
 local screen = probe and probe:read("*l")
 if probe then probe:close() end
 if screen ~= "connected" then return end
@@ -135,15 +135,15 @@ EOF
 emit_disabled() {
   local mode="${1:-}"
   cat <<'EOF'
--- Managed by ryoku-gpu. Empty by default: Hyprland uses its own GPU selection.
+-- Managed by omarchy-settings-gpu. Empty by default: Hyprland uses its own GPU selection.
 --
--- On a multi-GPU machine, `ryoku-gpu persist` pins the strongest GPU only when
+-- On a multi-GPU machine, `omarchy-settings-gpu persist` pins the strongest GPU only when
 -- doing so does not make a laptop panel cross GPUs. Reset to Hyprland's default
--- selection with `ryoku-gpu disable`.
+-- selection with `omarchy-settings-gpu disable`.
 --
 -- Changes take effect on the next Hyprland login (the env is read at start).
 EOF
-  if [[ -n $mode ]]; then printf -- '-- ryoku-gpu-mode: %s\n' "$mode"; fi
+  if [[ -n $mode ]]; then printf -- '-- omarchy-settings-gpu-mode: %s\n' "$mode"; fi
 }
 
 write_snippet() {
@@ -160,7 +160,7 @@ write_snippet() {
 
 emit_niri_snippet() {
   cat <<'EOF'
-// Managed by ryoku-gpu. niri picks its own render device, so nothing is pinned
+// Managed by omarchy-settings-gpu. niri picks its own render device, so nothing is pinned
 // here; a multi-GPU machine needs the cursor composited in software, because the
 // cross-GPU cursor plane fails niri's atomic commit (EINVAL) on some panels.
 debug {
@@ -223,7 +223,7 @@ cmd_detect() {
     return 0
   fi
   echo "Strongest GPU: ${_slots[0]} (${_classes[0]})"
-  if beneficial && [[ ${RYOKU_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk; then
+  if beneficial && [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk; then
     echo "Chosen primary renderer: ${_slots[0]} (pinned only while a monitor is plugged into it at login)"
     echo "Internal panel GPU: $(internal_panel_slot); without that monitor the compositor chooses."
   elif beneficial; then
@@ -232,15 +232,15 @@ cmd_detect() {
   elif external_route; then
     echo "Chosen primary renderer: left to the compositor"
     echo "Internal panel GPU: $(internal_panel_slot) (a dGPU-first pin would use unsafe cross-GPU scanout)"
-    echo "ryoku-gpu mode performance renders on ${_slots[0]} while a monitor is plugged into its ports at login."
+    echo "omarchy-settings-gpu mode performance renders on ${_slots[0]} while a monitor is plugged into its ports at login."
   elif reverse_prime_panel_risk; then
     echo "Chosen primary renderer: left to the compositor"
     echo "Internal panel GPU: $(internal_panel_slot) (a dGPU-first pin would use unsafe cross-GPU scanout)"
     echo "Performance mode becomes available after a hardware MUX routes the panel to the dGPU."
   elif (( _ngpu >= 2 )); then
     echo "Chosen primary renderer: left to the compositor (explicit hybrid/passthrough choice)"
-    echo "Pin the discrete GPU with: ryoku-gpu mode performance"
-    echo "Whether the dGPU can sleep is the MUX, not this pin: ryoku-gpu-mux status"
+    echo "Pin the discrete GPU with: omarchy-settings-gpu mode performance"
+    echo "Whether the dGPU can sleep is the MUX, not this pin: omarchy-settings-gpu-mux status"
   else
     echo "Chosen primary renderer: ${_slots[0]} (only GPU, no pin needed)"
   fi
@@ -261,8 +261,8 @@ cmd_order() {
     value="$(sed -n 's/^hl\.env("AQ_DRM_DEVICES", *"\([^"]*\)")$/\1/p' "$conf" 2>/dev/null | head -n1)"
     [[ -n $value ]] || return 1
     # a route pin only applies while its GPU drives a screen, as gpu.lua checks
-    if grep -q '^-- ryoku-gpu-route: external' "$conf"; then
-      primary="$(sed -n 's/^-- ryoku-gpu-primary: //p' "$conf" | head -n1)"
+    if grep -q '^-- omarchy-settings-gpu-route: external' "$conf"; then
+      primary="$(sed -n 's/^-- omarchy-settings-gpu-primary: //p' "$conf" | head -n1)"
       slot_drives_screen "$primary" || return 1
     fi
     printf '%s\n' "$value"
@@ -270,11 +270,11 @@ cmd_order() {
   fi
   analyze
   if ! beneficial; then
-    echo "ryoku-gpu: no discrete-GPU pin needed on this machine" >&2
+    echo "omarchy-settings-gpu: no discrete-GPU pin needed on this machine" >&2
     return 1
   fi
   aq_value_effective || {
-    echo "ryoku-gpu: could not resolve GPU device nodes" >&2
+    echo "omarchy-settings-gpu: could not resolve GPU device nodes" >&2
     return 1
   }
   echo
@@ -290,40 +290,40 @@ cmd_persist() {
   [[ $dest == "-" ]] || write_niri_snippet
   if ! beneficial; then
     if external_route; then
-      echo "ryoku-gpu: ${_slots[0]} is not pinned because the internal panel is wired to" \
-        "$(internal_panel_slot); ryoku-gpu mode performance renders on it while a monitor" \
+      echo "omarchy-settings-gpu: ${_slots[0]} is not pinned because the internal panel is wired to" \
+        "$(internal_panel_slot); omarchy-settings-gpu mode performance renders on it while a monitor" \
         "is plugged into its ports at login." >&2
     elif reverse_prime_panel_risk; then
-      echo "ryoku-gpu: ${_slots[0]} is not pinned because the internal panel is wired to" \
+      echo "omarchy-settings-gpu: ${_slots[0]} is not pinned because the internal panel is wired to" \
         "$(internal_panel_slot); dGPU-first cross-GPU scanout is unsafe." >&2
     elif (( _ngpu >= 2 )); then
-      echo "ryoku-gpu: strongest GPU is ${_slots[0]} but it is not pinned" \
+      echo "omarchy-settings-gpu: strongest GPU is ${_slots[0]} but it is not pinned" \
         "(an explicit hybrid/passthrough mode choice, or no discrete GPU to pin;" \
-        "switch with: ryoku-gpu mode performance)." >&2
+        "switch with: omarchy-settings-gpu mode performance)." >&2
     else
-      echo "ryoku-gpu: single GPU detected, nothing to pin." >&2
+      echo "omarchy-settings-gpu: single GPU detected, nothing to pin." >&2
     fi
     return 0
   fi
   local primary="${_slots[0]}" value style mode route=""
-  if [[ ${RYOKU_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk; then
+  if [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk; then
     route="external"
   fi
   # The stamp records the mode this write realizes: the one being applied now
   # (mode performance), else the choice already stored, else nothing.
-  mode="${RYOKU_GPU_MODE_SET:-$(gpu_mode_choice "$dest")}"
+  mode="${OMARCHY_SETTINGS_GPU_MODE_SET:-$(gpu_mode_choice "$dest")}"
   if symlinks_present; then
     value="$(aq_value_symlinks)"
     style="stable udev symlinks"
   elif value="$(aq_value_cardn)"; then
-    style="card nodes (run 'ryoku-gpu install-udev' for boot-stable names)"
+    style="card nodes (run 'omarchy-settings-gpu install-udev' for boot-stable names)"
   else
-    echo "ryoku-gpu: could not resolve GPU device nodes; aborting" >&2
+    echo "omarchy-settings-gpu: could not resolve GPU device nodes; aborting" >&2
     return 1
   fi
   write_snippet "$dest" "$value" "$primary" "$mode" "$route"
   [[ $dest == "-" ]] && return 0
-  echo "ryoku-gpu: pinned primary render GPU $primary via $style"
+  echo "omarchy-settings-gpu: pinned primary render GPU $primary via $style"
   echo "  AQ_DRM_DEVICES=$value"
   if [[ $route == "external" ]]; then
     echo "  applies only while a monitor is plugged into $primary at login"
@@ -334,11 +334,11 @@ cmd_persist() {
 cmd_install_udev() {
   analyze
   if (( _ngpu < 2 )); then
-    echo "ryoku-gpu: only one GPU present; not installing a udev rule" >&2
+    echo "omarchy-settings-gpu: only one GPU present; not installing a udev rule" >&2
     return 0
   fi
   [[ -f $RULE_SRC ]] || {
-    echo "ryoku-gpu: udev rule source not found at $RULE_SRC" >&2
+    echo "omarchy-settings-gpu: udev rule source not found at $RULE_SRC" >&2
     return 1
   }
   local rule_dir
@@ -350,7 +350,7 @@ cmd_install_udev() {
   fi
 
   # reload the rules so they apply on the next boot regardless (best-effort).
-  if [[ ${RYOKU_GPU_SKIP_UDEVADM:-0} != "1" ]] && command -v udevadm >/dev/null 2>&1; then
+  if [[ ${OMARCHY_SETTINGS_GPU_SKIP_UDEVADM:-0} != "1" ]] && command -v udevadm >/dev/null 2>&1; then
     if [[ $EUID -eq 0 ]]; then
       udevadm control --reload-rules || true
     else
@@ -372,16 +372,16 @@ cmd_install_udev() {
       sudo ln -sfn "$base" "$DRI_DIR/${SYMLINK_PREFIX}${tok}"
     fi
   done
-  echo "ryoku-gpu: installed stable GPU symlinks via $UDEV_RULE"
+  echo "omarchy-settings-gpu: installed stable GPU symlinks via $UDEV_RULE"
 }
 
-# check-pin audits the written pin against today's policy, for `ryoku doctor`.
+# check-pin audits the written pin against today's policy, for `omarchy doctor`.
 # Prints exactly one verdict line:
 #   ok               pin matches the policy and the stored mode choice
-#   forced           pin carries the RYOKU_GPU_FORCE marker; user intent, kept
+#   forced           pin carries the OMARCHY_SETTINGS_GPU_FORCE marker; user intent, kept
 #   unsafe-pin SLOT  unconditional strongest-first pin crosses GPUs to the panel
-#   stale-pin SLOT   policy says unpinned; `ryoku-gpu disable` clears it
-#   missing-pin      policy says pinned; `ryoku-gpu persist` writes it
+#   stale-pin SLOT   policy says unpinned; `omarchy-settings-gpu disable` clears it
+#   missing-pin      policy says pinned; `omarchy-settings-gpu persist` writes it
 cmd_check_pin() {
   local dest="${1:-$GPU_CONF_DEFAULT}"
   local GPU_CONF_DEFAULT="$dest"
@@ -390,7 +390,7 @@ cmd_check_pin() {
     if beneficial; then echo "missing-pin"; else echo ok; fi
     return 0
   fi
-  if grep -q -- '-- ryoku-gpu-forced' "$dest"; then
+  if grep -q -- '-- omarchy-settings-gpu-forced' "$dest"; then
     echo forced
     return 0
   fi
@@ -402,8 +402,8 @@ cmd_check_pin() {
   fi
   analyze
   local slot route
-  slot="$(sed -n 's/^-- ryoku-gpu-primary: //p' "$dest" | head -n1)"
-  route="$(sed -n 's/^-- ryoku-gpu-route: //p' "$dest" | head -n1)"
+  slot="$(sed -n 's/^-- omarchy-settings-gpu-primary: //p' "$dest" | head -n1)"
+  route="$(sed -n 's/^-- omarchy-settings-gpu-route: //p' "$dest" | head -n1)"
   if [[ -z $route ]] && reverse_prime_panel_risk && [[ $slot == "${_slots[0]}" ]]; then
     echo "unsafe-pin ${slot:-unknown}"
     return 0
@@ -446,14 +446,14 @@ cmd_status() {
   echo
   if [[ -f $GPU_CONF_DEFAULT ]] && grep -q 'hl\.env("AQ_DRM_DEVICES"' "$GPU_CONF_DEFAULT"; then
     echo "Configured ($GPU_CONF_DEFAULT):"
-    grep -E 'ryoku-gpu-primary:|ryoku-gpu-route:|AQ_DRM_DEVICES' "$GPU_CONF_DEFAULT" | sed 's/^/  /'
+    grep -E 'omarchy-settings-gpu-primary:|omarchy-settings-gpu-route:|AQ_DRM_DEVICES' "$GPU_CONF_DEFAULT" | sed 's/^/  /'
   else
     echo "Not configured: $GPU_CONF_DEFAULT has no AQ_DRM_DEVICES pin."
   fi
   if [[ -f $UDEV_RULE ]]; then
     echo "udev rule installed: $UDEV_RULE"
   else
-    echo "udev rule not installed (run as root: ryoku-gpu install-udev)."
+    echo "udev rule not installed (run as root: omarchy-settings-gpu install-udev)."
   fi
 }
 
@@ -473,31 +473,31 @@ cmd_disable() {
   # the route.
   local GPU_CONF_DEFAULT="$dest"
   write_niri_snippet
-  echo "ryoku-gpu: reset $dest to Hyprland's default GPU selection (active on next login)"
+  echo "omarchy-settings-gpu: reset $dest to Hyprland's default GPU selection (active on next login)"
 }
 
 cmd_persist_solo() {
-  # pin one GPU as the sole render device. used by passthrough mode: Ryoku
+  # pin one GPU as the sole render device. used by passthrough mode: Omarchy Settings
   # renders on the iGPU, the dGPU is dropped from AQ_DRM_DEVICES so it can
   # bind vfio-pci for a VM.
   local slot="$1" dest="${2:-$GPU_CONF_DEFAULT}" value
   value="$(aq_value_for "$slot")" || {
-    echo "ryoku-gpu: could not resolve a device node for $slot" >&2
+    echo "omarchy-settings-gpu: could not resolve a device node for $slot" >&2
     return 1
   }
   write_snippet "$dest" "$value" "$slot" passthrough
   [[ $dest == "-" ]] && return 0
-  echo "ryoku-gpu: pinned $slot as the sole render GPU (active on next Hyprland login)"
+  echo "omarchy-settings-gpu: pinned $slot as the sole render GPU (active on next Hyprland login)"
 }
 
 cmd_mode() {
-  # host graphics mode (which GPU Ryoku renders on):
+  # host graphics mode (which GPU Omarchy Settings renders on):
   #   hybrid       = no pin; the compositor picks (battery). the hardware MUX,
-  #                  not this pin, gates whether the dGPU sleeps: ryoku-gpu-mux
+  #                  not this pin, gates whether the dGPU sleeps: omarchy-settings-gpu-mux
   #   performance  = pin the strongest GPU (the dGPU) as primary
   #   passthrough  = pin the iGPU alone, freeing the dGPU for a VM
-  # The chosen mode is stamped into the pin file (`-- ryoku-gpu-mode:`), so the
-  # login-time `ryoku-gpu persist` honours it instead of overwriting it.
+  # The chosen mode is stamped into the pin file (`-- omarchy-settings-gpu-mode:`), so the
+  # login-time `omarchy-settings-gpu persist` honours it instead of overwriting it.
   local mode="${1:-}" dest="${2:-$GPU_CONF_DEFAULT}" i igpu=""
   analyze
   case "$mode" in
@@ -505,16 +505,16 @@ cmd_mode() {
       cmd_disable "$dest" hybrid
       ;;
     performance)
-      if [[ ${RYOKU_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk && ! external_route; then
-        echo "ryoku-gpu: Performance is unavailable while the internal panel is wired to" \
+      if [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} != "1" ]] && reverse_prime_panel_risk && ! external_route; then
+        echo "omarchy-settings-gpu: Performance is unavailable while the internal panel is wired to" \
           "$(internal_panel_slot) instead of ${_slots[0]}." >&2
-        echo "ryoku-gpu: switch the hardware MUX to discrete, reboot, then retry;" \
+        echo "omarchy-settings-gpu: switch the hardware MUX to discrete, reboot, then retry;" \
           "keeping the compositor's safe GPU selection." >&2
         return 1
       fi
-      # RYOKU_GPU_MODE_SET overrides the stored choice for this call; the
+      # OMARCHY_SETTINGS_GPU_MODE_SET overrides the stored choice for this call; the
       # stamp written below becomes the stored choice from here on.
-      ( export RYOKU_GPU_MODE_SET=performance; cmd_persist "$dest" )
+      ( export OMARCHY_SETTINGS_GPU_MODE_SET=performance; cmd_persist "$dest" )
       ;;
     passthrough)
       for i in "${!_classes[@]}"; do
@@ -523,13 +523,13 @@ cmd_mode() {
         break
       done
       if [[ -z $igpu ]]; then
-        echo "ryoku-gpu: no integrated GPU to fall back to; cannot enter passthrough mode" >&2
+        echo "omarchy-settings-gpu: no integrated GPU to fall back to; cannot enter passthrough mode" >&2
         return 1
       fi
       cmd_persist_solo "$igpu" "$dest"
       ;;
     *)
-      echo "ryoku-gpu: mode must be hybrid|performance|passthrough" >&2
+      echo "omarchy-settings-gpu: mode must be hybrid|performance|passthrough" >&2
       return 1
       ;;
   esac
@@ -537,7 +537,7 @@ cmd_mode() {
 
 usage() {
   cat <<'USAGE'
-Usage: ryoku-gpu <command>
+Usage: omarchy-settings-gpu <command>
 
 Pin the strongest safe GPU as Hyprland's primary render device.
 
@@ -560,7 +560,7 @@ Commands:
 
 The pin takes effect on the next Hyprland login (AQ_DRM_DEVICES is read at start).
 
-Env: RYOKU_GPU_FORCE=1 pins the discrete GPU regardless of any stored mode choice.
+Env: OMARCHY_SETTINGS_GPU_FORCE=1 pins the discrete GPU regardless of any stored mode choice.
 USAGE
 }
 
@@ -578,7 +578,7 @@ case "${1:-status}" in
   drives-screen) cmd_drives_screen "${2:-}" ;;
   -h | --help | help) usage ;;
   *)
-    echo "ryoku-gpu: unknown command: $1" >&2
+    echo "omarchy-settings-gpu: unknown command: $1" >&2
     usage >&2
     exit 1
     ;;

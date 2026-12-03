@@ -651,7 +651,7 @@ func TestBorderColors(t *testing.T) {
 		wayfireHome(t)
 		withDefaults(t, "[core]\nplugins = decoration\n")
 		if decor {
-			withWayfirePlugins(t, "ryoku-decor")
+			withWayfirePlugins(t, "omarchy-settings-decor")
 		}
 		if err := runAct([]string{"decoration.borderColors", "#AABBCC", "112233"}); err != nil {
 			t.Fatal(err)
@@ -665,7 +665,7 @@ func TestBorderColors(t *testing.T) {
 		doc := parseIni(body)
 		sections := []string{"decoration"}
 		if decor {
-			sections = append(sections, "ryoku-decor")
+			sections = append(sections, "omarchy-settings-decor")
 		}
 		for _, sec := range sections {
 			a, _ := doc.get(sec, "active_color")
@@ -701,10 +701,10 @@ func TestBorderColors(t *testing.T) {
 	t.Run("a fixed border colour wins over the wallpaper", func(t *testing.T) {
 		calls := stubAct(t, stageReplies())
 		wayfireHome(t)
-		if err := os.MkdirAll(filepath.Join(configHome(), "ryoku"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(configHome(), "omarchy-settings"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		store := filepath.Join(configHome(), "ryoku", "desktop.json")
+		store := filepath.Join(configHome(), "omarchy-settings", "desktop.json")
 		body := `{"desktop":{"appearance":{"borderFollowsPalette":false}}}`
 		if err := os.WriteFile(store, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -787,7 +787,7 @@ func TestOutputCycleAndEnable(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantCall(t, *calls, "wayfire/set-config-options", `{"output:HEADLESS-1/mode":"auto"}`)
-		b, err := os.ReadFile(filepath.Join(state, "ryoku", "wayfire-output-cycle"))
+		b, err := os.ReadFile(filepath.Join(state, "omarchy-settings", "wayfire-output-cycle"))
 		if err != nil || string(b) != "0" {
 			t.Errorf("cycle position = %q (%v), want 0", b, err)
 		}

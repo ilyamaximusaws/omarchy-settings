@@ -8,7 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 	"slices"
 	"strings"
 	"testing"
@@ -99,10 +99,10 @@ func TestStoredSchemeTypeIsHonored(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	if err := os.MkdirAll(filepath.Join(home, ".config", "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(home, ".config", "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(home, ".config", "ryoku", "matugen.json"),
+	writeFile(t, filepath.Join(home, ".config", "omarchy-settings", "matugen.json"),
 		`{"schemeType":"scheme-vibrant","mode":"dark","prefer":"saturation"}`)
 	args, err := matugenArgs("/w.png", readMatugenKnobs(), "dark")
 	if err != nil {
@@ -127,26 +127,26 @@ func TestReadMatugenKnobs(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	// Missing file -> defaults.
 	k := readMatugenKnobs()
-	if k.Mode != "smart" || k.Prefer != "saturation" || !k.ThemeRyokuApps || k.SchemeType != "scheme-tonal-spot" {
+	if k.Mode != "smart" || k.Prefer != "saturation" || !k.ThemeNativeApps || k.SchemeType != "scheme-tonal-spot" {
 		t.Errorf("defaults: got %+v", k)
 	}
 
 	// Full file -> every field mapped.
-	writeFile(t, filepath.Join(ryoku, "matugen.json"),
+	writeFile(t, filepath.Join(omarchy, "matugen.json"),
 		`{"engine":"matugen","schemeType":"scheme-vibrant","mode":"dark","contrast":0.2,`+
 			`"lightnessDark":0.1,"lightnessLight":-0.1,"prefer":"value","sourceColorIndex":3,`+
-			`"themeRyokuApps":false,"templates":{"kitty":true,"btop":false,"gtk":true}}`)
+			`"themeNativeApps":false,"templates":{"kitty":true,"btop":false,"gtk":true}}`)
 	k = readMatugenKnobs()
 	if k.Mode != "dark" ||
 		k.Contrast != 0.2 || k.LightnessDark != 0.1 || k.LightnessLight != -0.1 ||
-		k.Prefer != "value" || k.SchemeType != "scheme-vibrant" || k.SourceColorIndex != 3 || k.ThemeRyokuApps {
+		k.Prefer != "value" || k.SchemeType != "scheme-vibrant" || k.SourceColorIndex != 3 || k.ThemeNativeApps {
 		t.Errorf("full file: got %+v", k)
 	}
 	if k.Templates["kitty"] != true || k.Templates["btop"] != false || k.Templates["gtk"] != true {
@@ -410,7 +410,7 @@ func TestApplyKdeColorsWithoutKdeglobals(t *testing.T) {
 }
 
 // TestApplyKdeColorsForeignSectionSurvives proves the merge only claims the
-// colour groups: a section Ryoku knows nothing about, and the user's font,
+// colour groups: a section Omarchy Settings knows nothing about, and the user's font,
 // come through byte for byte while the palette lands.
 func TestApplyKdeColorsForeignSectionSurvives(t *testing.T) {
 	home := t.TempDir()
@@ -430,7 +430,7 @@ func TestApplyKdeColorsForeignSectionSurvives(t *testing.T) {
 
 	mustWrite(kdeglobalsPath(), `[General]
 font=Comic Sans,11
-ColorScheme=Ryoku
+ColorScheme=Omarchy Settings
 
 [SomeSection]
 key=value
@@ -463,17 +463,17 @@ BackgroundNormal=#101010
 	if strings.Contains(out, "#ffffff") {
 		t.Errorf("stale colour survived the merge; got:\n%s", out)
 	}
-	if strings.Contains(out, "ColorScheme=Ryoku") {
-		t.Errorf("obsolete Ryoku named scheme survived the merge; got:\n%s", out)
+	if strings.Contains(out, "ColorScheme=Omarchy Settings") {
+		t.Errorf("obsolete Omarchy Settings named scheme survived the merge; got:\n%s", out)
 	}
 }
 
-// stubFolderIcons puts a no-op ryoku-cmd-folders first on PATH. matugenApply
+// stubFolderIcons puts a no-op omarchy-settings-cmd-folders first on PATH. matugenApply
 // starts the real helper, which on a dev box would retint and switch the icon
 // theme of the live session the test runs inside.
 func stubFolderIcons(t *testing.T, bin string) {
 	t.Helper()
-	writeShim(t, filepath.Join(bin, "ryoku-cmd-folders"), "exit 0")
+	writeShim(t, filepath.Join(bin, "omarchy-settings-cmd-folders"), "exit 0")
 }
 
 // TestFilterMatugenConfig is the roster gate: the [config] preamble always
@@ -624,11 +624,11 @@ func TestResolveGtkTheme(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(ryoku, "theme.json")
+	path := filepath.Join(omarchy, "theme.json")
 	cases := []struct {
 		theme       string // "" means write no theme.json at all
 		dark, light string
@@ -754,8 +754,8 @@ func TestMatugenFollows(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cases := []struct {
@@ -771,10 +771,10 @@ func TestMatugenFollows(t *testing.T) {
 		{"match on + static named theme -> idle", true, "Nord Dark", false},
 	}
 	for _, c := range cases {
-		if err := os.WriteFile(filepath.Join(ryoku, "theme.json"), []byte(fmt.Sprintf(`{"followWallpaper":%v}`, c.follow)), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(omarchy, "theme.json"), []byte(fmt.Sprintf(`{"followWallpaper":%v}`, c.follow)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(ryoku, "shell.json"), []byte(fmt.Sprintf(`{"theme":{"theme":%q}}`, c.theme)), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(omarchy, "shell.json"), []byte(fmt.Sprintf(`{"theme":{"theme":%q}}`, c.theme)), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if got := matugenFollows(); got != c.want {
@@ -826,11 +826,11 @@ esac`
 	writeFile(t, filepath.Join(mgDir, "config.toml"), "[config]\n")
 	writeFile(t, filepath.Join(mgDir, "apps.toml"), "[config]\n")
 
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	bridgeConfig := filepath.Join(ryoku, "palette-bridge", "matugen.toml")
+	bridgeConfig := filepath.Join(omarchy, "palette-bridge", "matugen.toml")
 	if err := os.MkdirAll(filepath.Dir(bridgeConfig), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -839,7 +839,7 @@ esac`
 	lightWall := filepath.Join(home, "light-wall.png")
 	writeSolidPNG(t, darkWall, 12)
 	writeSolidPNG(t, lightWall, 240)
-	colorsPath := filepath.Join(home, ".cache", "ryoku", "colors.json")
+	colorsPath := filepath.Join(home, ".cache", "omarchy-settings", "colors.json")
 
 	combos := []struct {
 		name, mode, prefer, img string
@@ -866,8 +866,8 @@ esac`
 	for _, c := range combos {
 		_ = os.Remove(logFile)
 		_ = os.Remove(colorsPath)
-		writeFile(t, filepath.Join(ryoku, "matugen.json"),
-			fmt.Sprintf(`{"engine":"matugen","mode":%q,"prefer":%q,"contrast":%v,"themeRyokuApps":true}`,
+		writeFile(t, filepath.Join(omarchy, "matugen.json"),
+			fmt.Sprintf(`{"engine":"matugen","mode":%q,"prefer":%q,"contrast":%v,"themeNativeApps":true}`,
 				c.mode, c.prefer, c.contrast))
 
 		if err := (&daemon{wmc: wm.OpenNamed("does-not-exist")}).matugenApply(c.img); err != nil {
@@ -881,8 +881,8 @@ esac`
 		if !strings.Contains(string(logged), c.wantArgs) {
 			t.Errorf("%s: argv log missing expected image call\n want line: %s\n got:\n%s", c.name, c.wantArgs, logged)
 		}
-		carrierPath := filepath.Join(home, ".cache", "ryoku", "matugen-carrier.json")
-		activeBridgeConfig := filepath.Join(home, ".cache", "ryoku", "active-matugen.toml")
+		carrierPath := filepath.Join(home, ".cache", "omarchy-settings", "matugen-carrier.json")
+		activeBridgeConfig := filepath.Join(home, ".cache", "omarchy-settings", "active-matugen.toml")
 		if want := "-c " + activeBridgeConfig + " json " + carrierPath; !strings.Contains(string(logged), want) {
 			t.Errorf("%s: supplemental integration render missing\n want line: %s\n got:\n%s", c.name, want, logged)
 		}
@@ -967,23 +967,23 @@ func TestMatugenIsolatedDrive(t *testing.T) {
 	writeShim(t, filepath.Join(bin, "matugen"), `printf '%s\n' "$*" >> "`+logFile+`"; exec `+realMatugen+` "$@"`)
 	writeShim(t, filepath.Join(bin, "gsettings"), ":")
 	writeShim(t, filepath.Join(bin, "pkill"), ":")
-	writeShim(t, filepath.Join(bin, "ryoku-cmd-folders"), ":")
+	writeShim(t, filepath.Join(bin, "omarchy-settings-cmd-folders"), ":")
 	writeShim(t, filepath.Join(bin, "papirus-folders"), ":")
 
 	img := filepath.Join(home, "wall.png")
 	writePNG(t, img) // a dark-ish gradient; smart resolves dark
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// Roster: kitty + gtk on, btop off. Smart mode + the shipped knobs.
-	writeFile(t, filepath.Join(ryoku, "matugen.json"),
+	writeFile(t, filepath.Join(omarchy, "matugen.json"),
 		`{"engine":"matugen","schemeType":"scheme-tonal-spot","mode":"smart","prefer":"saturation","contrast":0.2,`+
-			`"themeRyokuApps":true,"templates":{"kitty":true,"hyprland":true,"gtk":true,"qt":true,"btop":false}}`)
+			`"themeNativeApps":true,"templates":{"kitty":true,"hyprland":true,"gtk":true,"qt":true,"btop":false}}`)
 
-	colorsPath := filepath.Join(home, ".cache", "ryoku", "colors.json")
+	colorsPath := filepath.Join(home, ".cache", "omarchy-settings", "colors.json")
 	kittyOut := filepath.Join(home, ".config", "kitty", "current-theme.conf")
-	btopOut := filepath.Join(home, ".config", "btop", "themes", "ryoku.theme")
+	btopOut := filepath.Join(home, ".config", "btop", "themes", "omarchy.theme")
 	gtk4 := filepath.Join(home, ".config", "gtk-4.0", "gtk.css")
 	gtk3 := filepath.Join(home, ".config", "gtk-3.0", "gtk.css")
 	themeRoles := make([]string, len(matugenRoleKeys))
@@ -1063,8 +1063,8 @@ func gtkReloadEnv(t *testing.T, themeJSON, colorsJSON string) *[][]string {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
-	cfg := filepath.Join(home, ".config", "ryoku")
-	cache := filepath.Join(home, ".cache", "ryoku")
+	cfg := filepath.Join(home, ".config", "omarchy-settings")
+	cache := filepath.Join(home, ".cache", "omarchy-settings")
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1170,11 +1170,11 @@ func TestSyncFollowWallpaper(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(ryoku, "theme.json")
+	path := filepath.Join(omarchy, "theme.json")
 	writeFile(t, path, `{"followWallpaper":false,"themeApps":true}`)
 
 	read := func() map[string]any {
@@ -1314,14 +1314,14 @@ func TestMatugenApplyNeutralizesAchromaticWallpaper(t *testing.T) {
 	writeFile(t, filepath.Join(mgDir, "config.toml"), "[config]\n")
 	writeFile(t, filepath.Join(mgDir, "apps.toml"), "[config]\n")
 
-	ryoku := filepath.Join(home, ".config", "ryoku")
-	if err := os.MkdirAll(ryoku, 0o755); err != nil {
+	omarchy := filepath.Join(home, ".config", "omarchy-settings")
+	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(ryoku, "matugen.json"), `{"mode":"dark","prefer":"saturation","themeRyokuApps":true}`)
+	writeFile(t, filepath.Join(omarchy, "matugen.json"), `{"mode":"dark","prefer":"saturation","themeNativeApps":true}`)
 
-	colorsPath := filepath.Join(home, ".cache", "ryoku", "colors.json")
-	tonesPath := filepath.Join(home, ".cache", "ryoku", "tones.json")
+	colorsPath := filepath.Join(home, ".cache", "omarchy-settings", "colors.json")
+	tonesPath := filepath.Join(home, ".cache", "omarchy-settings", "tones.json")
 
 	gray := filepath.Join(home, "gray.png")
 	writeSolidPNG(t, gray, 30) // achromatic + dark
@@ -1521,7 +1521,7 @@ func TestMatugenRenderFilteredFollowsXDGDirs(t *testing.T) {
 	seen := filepath.Join(home, "seen.toml")
 	writeShim(t, filepath.Join(bin, "matugen"), `cp "$2" "`+seen+`"`)
 
-	if err := os.MkdirAll(filepath.Join(cacheHome, "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cacheHome, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	src := filepath.Join(cfgHome, "matugen", "config.toml")
@@ -1536,7 +1536,7 @@ output_path = "~/.config/kitty/current-theme.conf"
 
 [templates.hypr]
 input_path = "~/.config/matugen/templates/hypr-colors.lua"
-output_path = "~/.cache/ryoku/hypr-colors.lua"
+output_path = "~/.cache/omarchy/hypr-colors.lua"
 
 [templates.telegram]
 input_path = "~/.config/matugen/templates/telegram.tdesktop-theme"
@@ -1553,7 +1553,7 @@ output_path = "~/.local/share/TelegramDesktop/tdata/matugen.tdesktop-theme"
 	for _, want := range []string{
 		`input_path = "` + cfgHome + `/matugen/templates/kitty-colors.conf"`,
 		`output_path = "` + cfgHome + `/kitty/current-theme.conf"`,
-		`output_path = "` + cacheHome + `/ryoku/hypr-colors.lua"`,
+		`output_path = "` + cacheHome + `/omarchy/hypr-colors.lua"`,
 		`output_path = "` + dataHome + `/TelegramDesktop/tdata/matugen.tdesktop-theme"`,
 	} {
 		if !strings.Contains(string(got), want) {

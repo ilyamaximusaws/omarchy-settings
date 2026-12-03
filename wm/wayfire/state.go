@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"sort"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // runState is one snapshot for callers that ask once and exit. It queries

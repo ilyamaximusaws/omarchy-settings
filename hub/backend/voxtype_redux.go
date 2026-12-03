@@ -31,7 +31,7 @@ func configureReduxService(selected, enabled bool) error {
 		return nil
 	}
 	dir := filepath.Join(configHome(), "systemd", "user", "voxtype.service.d")
-	path := filepath.Join(dir, "ryoku-redux.conf")
+	path := filepath.Join(dir, "omarchy-settings-redux.conf")
 	if selected {
 		if err := atomicWrite(path, []byte("[Unit]\nRequires=voxtype-redux.service\nAfter=voxtype-redux.service\n"), 0o644); err != nil {
 			return err

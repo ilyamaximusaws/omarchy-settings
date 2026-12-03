@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // repoModules is the real shipped module tree, resolved from this test file so a
-// bind removed from ryoku/hyprland/modules/binds.lua is seen by the parity gate.
+// bind removed from omarchy/hyprland/modules/binds.lua is seen by the parity gate.
 func repoModules() string { return filepath.Join("..", "..", "hyprland", "modules") }
 
 // The legend parser records chords, so pin shortcut-inhibitor flags in Lua.

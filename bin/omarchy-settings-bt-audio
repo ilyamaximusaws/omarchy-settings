@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Remember a Bluetooth device's A2DP codec, and put it back on every reconnect.
 #
-# Why this exists: `bluez5.codecs` in 51-ryoku-bluetooth.conf is a MONITOR
+# Why this exists: `bluez5.codecs` in 51-omarchy-settings-bluetooth.conf is a MONITOR
 # property, so the codec order is global and cannot be expressed per device. The
-# order Ryoku ships is right for most hardware (LDAC and aptX first, then SBC-XQ
+# order Omarchy Settings ships is right for most hardware (LDAC and aptX first, then SBC-XQ
 # ahead of AAC because AAC is the weaker encoder on Linux), but "most" is not
 # "all": a device whose AAC really is better has no way to say so.
 #
@@ -17,9 +17,9 @@
 # libpipewire-module-protocol-pulse.so), so this is a plain user helper.
 #
 # It lives under audio/ rather than bluetooth/ because that is the seam it works
-# on: bluetooth/ryoku-bluetooth-tune is a root helper editing BlueZ's own
+# on: bluetooth/omarchy-settings-bluetooth-tune is a root helper editing BlueZ's own
 # /etc/bluetooth/main.conf, while this touches nothing but the PipeWire session,
-# exactly like ryoku-mic and ryoku-volume beside it.
+# exactly like omarchy-settings-mic and omarchy-settings-volume beside it.
 #
 # `mic` is the one global knob next to the per-device codec memory: WirePlumber
 # switches a headset to the call profile whenever an app opens its microphone, and
@@ -27,22 +27,22 @@
 # `wpctl settings` rather than a per-device rule. The setting survives restarts.
 #
 # usage:
-#   ryoku-bt-audio list [<addr>]        codecs for a device: "<name>\t<active|available>"
-#   ryoku-bt-audio cards               connected bluez cards: "<addr>\t<card>"
-#   ryoku-bt-audio set <addr> <codec>   switch now, and remember it
-#   ryoku-bt-audio forget <addr>        stop remembering; the global order wins again
-#   ryoku-bt-audio apply                put remembered codecs back on connected devices
-#   ryoku-bt-audio watch                apply on every card change (login autostart)
-#   ryoku-bt-audio mic [on|off]         headset mic switching: print or choose (default on)
+#   omarchy-settings-bt-audio list [<addr>]        codecs for a device: "<name>\t<active|available>"
+#   omarchy-settings-bt-audio cards               connected bluez cards: "<addr>\t<card>"
+#   omarchy-settings-bt-audio set <addr> <codec>   switch now, and remember it
+#   omarchy-settings-bt-audio forget <addr>        stop remembering; the global order wins again
+#   omarchy-settings-bt-audio apply                put remembered codecs back on connected devices
+#   omarchy-settings-bt-audio watch                apply on every card change (login autostart)
+#   omarchy-settings-bt-audio mic [on|off]         headset mic switching: print or choose (default on)
 set -u
 
-PACTL="${RYOKU_BT_PACTL:-pactl}"
-CONFIG="${RYOKU_BT_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/bluetooth.json}"
-WATCH_LOCK="${RYOKU_BT_WATCH_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/ryoku-bt-audio-${UID}.watch.lock}"
-WPCTL="${RYOKU_BT_WPCTL:-wpctl}"
+PACTL="${OMARCHY_SETTINGS_BT_PACTL:-pactl}"
+CONFIG="${OMARCHY_SETTINGS_BT_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/bluetooth.json}"
+WATCH_LOCK="${OMARCHY_SETTINGS_BT_WATCH_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/omarchy-settings-bt-audio-${UID}.watch.lock}"
+WPCTL="${OMARCHY_SETTINGS_BT_WPCTL:-wpctl}"
 MIC_KEY=bluetooth.autoswitch-to-headset-profile
 
-log() { printf 'ryoku-bt-audio: %s\n' "$*" >&2; }
+log() { printf 'omarchy-settings-bt-audio: %s\n' "$*" >&2; }
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -162,12 +162,12 @@ list)
 set)
   addr="${2:-}"
   codec="${3:-}"
-  [[ -n $addr && -n $codec ]] || { log "usage: ryoku-bt-audio set <addr> <codec>"; exit 2; }
+  [[ -n $addr && -n $codec ]] || { log "usage: omarchy-settings-bt-audio set <addr> <codec>"; exit 2; }
   card="$(card_of "$addr")"
   # Refuse a codec the device did not offer. Remembering one would mean retrying
   # a switch that can never succeed on every single reconnect.
   if ! offered "$card" | grep -qxF "$codec"; then
-    log "$codec is not offered by $addr (see: ryoku-bt-audio list $addr)"
+    log "$codec is not offered by $addr (see: omarchy-settings-bt-audio list $addr)"
     exit 2
   fi
   switch_to "$card" "$codec" || { log "could not switch $addr to $codec"; exit 1; }
@@ -176,7 +176,7 @@ set)
   ;;
 forget)
   addr="${2:-}"
-  [[ -n $addr ]] || { log "usage: ryoku-bt-audio forget <addr>"; exit 2; }
+  [[ -n $addr ]] || { log "usage: omarchy-settings-bt-audio forget <addr>"; exit 2; }
   [[ -f $CONFIG ]] || exit 0
   have jq || { log "jq is required"; exit 1; }
   tmp="$(mktemp "${CONFIG}.XXXXXX")" || exit 1
@@ -214,7 +214,7 @@ mic)
     esac
     ;;
   *)
-    echo "usage: ryoku-bt-audio mic [on|off]" >&2
+    echo "usage: omarchy-settings-bt-audio mic [on|off]" >&2
     exit 2
     ;;
   esac
@@ -237,7 +237,7 @@ watch)
   done < <("$PACTL" subscribe 9>&- 2>/dev/null | grep --line-buffered -F "on card" 9>&-)
   ;;
 *)
-  echo "usage: ryoku-bt-audio cards | list [<addr>] | set <addr> <codec> | forget <addr> | apply | watch | mic [on|off]" >&2
+  echo "usage: omarchy-settings-bt-audio cards | list [<addr>] | set <addr> <codec> | forget <addr> | apply | watch | mic [on|off]" >&2
   exit 2
   ;;
 esac

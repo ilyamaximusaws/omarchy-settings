@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // monitorsIni is the write half of the display seam, and wayfire applies a bad

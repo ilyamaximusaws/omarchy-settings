@@ -1,1 +1,1 @@
-[ -r "$HOME/.config/zsh/ryoku.zsh" ] && . "$HOME/.config/zsh/ryoku.zsh"
+[ -r "$HOME/.config/zsh/omarchy.zsh" ] && . "$HOME/.config/zsh/omarchy.zsh"

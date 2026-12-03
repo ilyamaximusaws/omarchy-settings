@@ -14,7 +14,7 @@ GlobalShortcut {
     signal shortcutPressed
     signal shortcutReleased
 
-    appid: "ryoku"
+    appid: "omarchy"
     onPressed: bridge.shortcutPressed()
     onReleased: bridge.shortcutReleased()
 }

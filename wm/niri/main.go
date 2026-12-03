@@ -9,7 +9,7 @@ import (
 // The niri half of the window-manager seam, and the only program allowed to
 // dial niri's socket or write niri's config.
 //
-// Shipped by ryoku-desktop-niri, so a Hyprland box simply lacks the binary and
+// Shipped by omarchy-settings-desktop-niri, so a Hyprland box simply lacks the binary and
 // wm.Client reports no provider.
 //
 //	caps            capability manifest
@@ -68,13 +68,13 @@ func main() {
 	// failed still shows what it managed.
 	_ = stdout.Flush()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "ryoku-wm-niri: %v\n", err)
+		fmt.Fprintf(os.Stderr, "omarchy-settings-wm-niri: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func usage() {
-	fmt.Fprint(os.Stderr, `ryoku-wm-niri: the niri window-manager provider
+	fmt.Fprint(os.Stderr, `omarchy-settings-wm-niri: the niri window-manager provider
 
   caps             capability manifest (JSON)
   act <id> [args]  perform a neutral action

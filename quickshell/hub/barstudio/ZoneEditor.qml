@@ -1,8 +1,9 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "BarStudioModel.js" as Model
 
 // The selected rail's three zones, each a clear titled section: its widgets as

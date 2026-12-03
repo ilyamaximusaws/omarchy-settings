@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // component is a Quickshell config the daemon keeps alive. Persistent components
@@ -37,12 +37,12 @@ var components = []component{
 
 func reloadCoverPath() string {
 	if shellDir != "" {
-		return filepath.Join(shellDir, "scripts", "ryoku-reload-cover")
+		return filepath.Join(shellDir, "scripts", "omarchy-settings-reload-cover")
 	}
 	if exe, err := os.Executable(); err == nil {
-		return filepath.Join(filepath.Dir(exe), "ryoku-reload-cover")
+		return filepath.Join(filepath.Dir(exe), "omarchy-settings-reload-cover")
 	}
-	return "ryoku-reload-cover"
+	return "omarchy-settings-reload-cover"
 }
 
 var reloadCoverOutput = func(ctx context.Context) ([]byte, error) {
@@ -93,7 +93,7 @@ func componentDisabled(name string) bool {
 	if name == "shell" {
 		return false
 	}
-	// ryoku: with surfaces consolidated into the single shell, per-surface disable
+	// omarchy: with surfaces consolidated into the single shell, per-surface disable
 	// is now internal to the shell; performance.json's disabledComponents no longer
 	// maps to separate processes, so this only ever guards components that no
 	// longer exist.
@@ -416,7 +416,7 @@ func quitStaleDaemon(path string) {
 }
 
 // setupQmlImportPath puts the active shell config root and home-installed
-// Ryoku plugins on the import path inherited by supervised Quickshell
+// Omarchy Settings plugins on the import path inherited by supervised Quickshell
 // processes. External Store scenes import stable modules from the config root;
 // dev sessions point at the checkout instead of a materialized copy.
 func setupQmlImportPath() {
@@ -436,7 +436,7 @@ func setupQmlImportPath() {
 	exe, _ := os.Executable()
 	if strings.HasPrefix(exe, home+string(os.PathSeparator)) {
 		dirs = append(dirs, filepath.Join(home, ".local", "lib", "qt6", "qml"))
-	} else if _, err := os.Stat("/usr/lib/qt6/qml/Ryoku/Blobs/qmldir"); err != nil {
+	} else if _, err := os.Stat("/usr/lib/qt6/qml/Omarchy Settings/Blobs/qmldir"); err != nil {
 		dirs = append(dirs, filepath.Join(home, ".local", "lib", "qt6", "qml"))
 	}
 	prefix := strings.Join(dirs, string(os.PathListSeparator))
@@ -525,7 +525,7 @@ func holdDaemonLock(path string) (*os.File, error) {
 		}
 		if time.Now().After(deadline) {
 			f.Close()
-			return nil, fmt.Errorf("another ryoku-shell daemon holds %s", path)
+			return nil, fmt.Errorf("another omarchy-settings-shell daemon holds %s", path)
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
@@ -601,7 +601,7 @@ func orphanedWatchers() []int {
 	return out
 }
 
-// isShellWatcher recognises the helper processes the shell spawns: the ryoku
+// isShellWatcher recognises the helper processes the shell spawns: the omarchy
 // python inotifywait watchers, the keyboard-lock daemons (the packaged script
 // and the python watcher it execs), and the cava analyser.
 func isShellWatcher(cmdline string) bool {
@@ -612,14 +612,14 @@ func isShellWatcher(cmdline string) bool {
 	switch filepath.Base(argv[0]) {
 	case "inotifywait":
 		for _, a := range argv[1:] {
-			if strings.Contains(a, "ryoku-python") || strings.Contains(a, "ryoku/python") {
+			if strings.Contains(a, "omarchy-settings-python") || strings.Contains(a, "omarchy/python") {
 				return true
 			}
 		}
 	case "python3", "python":
 		for _, a := range argv[1:] {
 			if strings.Contains(a, "keyboard_lock_state_daemon.py") ||
-				strings.Contains(a, "ryoku-python") ||
+				strings.Contains(a, "omarchy-settings-python") ||
 				strings.Contains(a, "/sys/class/leds/*capslock*") {
 				return true
 			}
@@ -632,7 +632,7 @@ func isShellWatcher(cmdline string) bool {
 		}
 	case "cava":
 		for _, a := range argv[1:] {
-			if strings.Contains(a, "ryoku-cava") {
+			if strings.Contains(a, "omarchy-settings-cava") {
 				return true
 			}
 		}
@@ -1000,7 +1000,7 @@ const gcTimeLimitEnv = "QV4_GC_TIMELIMIT"
 // surfaceLog is where a supervised surface's stderr goes, one file per component
 // so a crash on start is still readable after the respawn.
 func surfaceLog(name string) string {
-	dir := filepath.Join(stateDir(), "ryoku", "surfaces")
+	dir := filepath.Join(stateDir(), "omarchy-settings", "surfaces")
 	_ = os.MkdirAll(dir, 0o755)
 	return filepath.Join(dir, name+".log")
 }
@@ -1010,7 +1010,7 @@ func surfaceLog(name string) string {
 // folder that already exists, so on a box that had never installed from the
 // store the first install went unseen until the shell restarted.
 func ensureStoreIndexDir() {
-	_ = os.MkdirAll(filepath.Join(stateDir(), "ryoku", "store"), 0o755)
+	_ = os.MkdirAll(filepath.Join(stateDir(), "omarchy-settings", "store"), 0o755)
 }
 
 func tailLine(path string) string {
@@ -1109,7 +1109,7 @@ func (d *daemon) supervise(name string) {
 		}
 		if name == "shell" && (desktop == nil || !desktop.shima) {
 			// A shell that stays up past its crash window is the desktop coming
-			// back after a boot; record it for the boot guard (ryoku boot-guard),
+			// back after a boot; record it for the boot guard (omarchy boot-guard),
 			// which reverts an update whose next boots never get here.
 			go recordBootOK(exited)
 		}
@@ -1736,7 +1736,7 @@ func (d *daemon) dispatch(line string) string {
 		}
 		if args[0] == "remove" && len(args) >= 2 {
 			// `theme remove <id>` uninstalls a downloaded scheme. Reset the
-			// applied scheme to the Ryoku default first when it is the one being
+			// applied scheme to the Omarchy Settings default first when it is the one being
 			// removed, so the desktop never keeps a scheme whose files are gone;
 			// the settings store drives the retheme off that write.
 			id := strings.Join(args[1:], " ")
@@ -1875,7 +1875,7 @@ func (d *daemon) voice() string {
 
 // reload restarts every supervised component by terminating it; the supervisor
 // brings it back. It waits for the result: answering "ok" while the surface dies
-// on the same error is what made `ryoku reload` look like it does nothing on a
+// on the same error is what made `omarchy reload` look like it does nothing on a
 // black screen.
 func (d *daemon) reload() string {
 	_ = beginReloadCover()

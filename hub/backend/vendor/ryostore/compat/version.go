@@ -1,5 +1,5 @@
 // Package compat contains compatibility decisions shared by Ryostore catalogue
-// normalization and Ryoku Settings' installed-item management.
+// normalization and Omarchy Settings Settings' installed-item management.
 package compat
 
 import (
@@ -8,7 +8,7 @@ import (
 )
 
 // Rice compares the major/minor version a rice was created with against the
-// running Ryoku version. Patch and prerelease suffixes do not change the rice
+// running Omarchy Settings version. Patch and prerelease suffixes do not change the rice
 // schema compatibility boundary.
 func Rice(createdWith, running string) string {
 	createdMajor, createdMinor, createdOK := majorMinor(createdWith)

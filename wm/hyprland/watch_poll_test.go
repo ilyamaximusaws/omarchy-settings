@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 func TestGeometryPollFollowsVisibleFloatingWindow(t *testing.T) {

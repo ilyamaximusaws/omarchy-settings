@@ -35,7 +35,7 @@ Singleton {
     }
 
     Process {
-        command: ["ryoku-host", "capabilities"]
+        command: ["omarchy-settings-host", "capabilities"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

@@ -1,10 +1,11 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "." as HubComponents
 import "Singletons"
 import "ReloadCoverModel.js" as ReloadCoverModel
@@ -219,7 +220,7 @@ Item {
             if (page.reloadCoverImportBusy || !page.pendingReloadCoverRow) return;
             page.reloadCoverImportGeneration++;
             reloadCoverImport.requestGeneration = page.reloadCoverImportGeneration;
-            reloadCoverImport.command = ["ryoku-hub", "reload-cover", "import", "" + p];
+            reloadCoverImport.command = ["omarchy-settings-hub", "reload-cover", "import", "" + p];
             page.reloadCoverImportBusy = true;
             reloadCoverImport.running = true;
         }

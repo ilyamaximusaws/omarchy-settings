@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The cell derivation is the only place this provider invents a handle the

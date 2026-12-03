@@ -27,8 +27,8 @@ func loadScheme(mode string) (map[string]string, error) {
 // Quickshell singleton reads) and hands that same palette to matugen, which
 // renders every external app config from it.
 func writePalette(pal map[string]string) {
-	_ = os.MkdirAll(ryokuCacheDir(), 0o755)
-	_ = atomicWrite(filepath.Join(ryokuCacheDir(), "colors.json"), mustJSON(pal), 0o644)
+	_ = os.MkdirAll(settingsCacheDir(), 0o755)
+	_ = atomicWrite(filepath.Join(settingsCacheDir(), "colors.json"), mustJSON(pal), 0o644)
 	renderApps(pal)
 }
 
@@ -70,8 +70,8 @@ func gtkThemeChoice(s themeState) string {
 func gnomeAccentOn(s themeState) bool { return s.GnomeAccent == nil || *s.GnomeAccent }
 
 // gtkOff is written to the generated GTK stylesheets when app theming is off, so
-// GTK / libadwaita apps drop the Ryoku palette and use their own stock colours.
-const gtkOff = "/* Ryoku: app theming is off; apps use their own colours. */\n"
+// GTK / libadwaita apps drop the Omarchy Settings palette and use their own stock colours.
+const gtkOff = "/* Omarchy Settings: app theming is off; apps use their own colours. */\n"
 
 func blankGtk() {
 	for _, rel := range []string{"gtk-3.0/gtk.css", "gtk-4.0/gtk.css"} {
@@ -105,14 +105,14 @@ func currentScheme() string {
 // theme.json write below still persists the choice and the daemon syncs at
 // its next load.
 func selectShellTheme(name string) {
-	_ = exec.Command("ryoku-shell", "theme", name).Run()
+	_ = exec.Command("omarchy-settings-shell", "theme", name).Run()
 }
 
 // applyScheme sets the desktop palette mode. follow re-derives from the current
 // wallpaper (the reset); light/dark lock a curated preset that survives wallpaper
 // changes (themePaletteLocked keeps it). Reused by the Appearance control.
 func applyScheme(mode string) error {
-	// Mono and the Ryoku-default brand palette are retired as fixed looks: the
+	// Mono and the Omarchy Settings-default brand palette are retired as fixed looks: the
 	// desktop follows the wallpaper by default now, so a mono request lands on
 	// the follow path instead of pinning a palette that never tracks the wall.
 	if mode == "mono" {
@@ -158,7 +158,7 @@ func applyScheme(mode string) error {
 		if mode == "light" {
 			gtkMode = "light"
 		}
-		_ = exec.Command("ryoku-shell", "gtk", "apply", gtkMode).Run()
+		_ = exec.Command("omarchy-settings-shell", "gtk", "apply", gtkMode).Run()
 	default:
 		return fmt.Errorf("unknown scheme %q (want follow|light|dark)", mode)
 	}
@@ -186,7 +186,7 @@ func applyThemeApps(on bool) error {
 	st := loadThemeState()
 	st.ThemeApps = &on
 	saveThemeState(st)
-	if pal := readPalette(filepath.Join(ryokuCacheDir(), "colors.json")); pal != nil {
+	if pal := readPalette(filepath.Join(settingsCacheDir(), "colors.json")); pal != nil {
 		renderApps(pal)
 	} else if !on {
 		blankGtk()
@@ -239,14 +239,14 @@ func repaintPalette() {
 
 // themeState persists the palette master: whether colours follow the wallpaper
 // and, when they don't, which curated scheme is locked. Lives at
-// ~/.config/ryoku/theme.json.
+// ~/.config/omarchy/theme.json.
 type themeState struct {
 	FollowWallpaper bool   `json:"followWallpaper"`
 	Scheme          string `json:"scheme"`
 	ThemeApps       *bool  `json:"themeApps,omitempty"`
 	// GtkTheme is the GTK base-theme choice: "adw" (default; the
 	// libadwaita-consistent GTK3 theme that follows the palette), "adwaita" (the
-	// stock GNOME look) or "system" (Ryoku never writes gtk-theme). Absent reads
+	// stock GNOME look) or "system" (Omarchy Settings never writes gtk-theme). Absent reads
 	// as "adw".
 	GtkTheme string `json:"gtkTheme,omitempty"`
 	// GnomeAccent, when on (the default), syncs org.gnome.desktop.interface
@@ -260,7 +260,7 @@ func themeStatePath() string {
 	if base == "" {
 		base = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	return filepath.Join(base, "ryoku", "theme.json")
+	return filepath.Join(base, "omarchy-settings", "theme.json")
 }
 
 // loadThemeState defaults to following the wallpaper on a missing or blank file
@@ -278,12 +278,12 @@ func saveThemeState(s themeState) {
 	_ = atomicWrite(themeStatePath(), mustJSON(s), 0o644)
 }
 
-func ryokuCacheDir() string {
+func settingsCacheDir() string {
 	base := os.Getenv("XDG_CACHE_HOME")
 	if base == "" {
 		base = filepath.Join(os.Getenv("HOME"), ".cache")
 	}
-	return filepath.Join(base, "ryoku")
+	return filepath.Join(base, "omarchy-settings")
 }
 
 func kittyThemePath() string {
@@ -309,16 +309,16 @@ func mustJSON(v any) []byte {
 	return b
 }
 
-// applyRyokuTheme resets the desktop to the Ryoku signature in one move: the
+// applySignatureTheme resets the desktop to the Omarchy Settings signature in one move: the
 // frame-bars style, square corners everywhere, Space Grotesk type across the
 // shell and apps, and the grainy-mono palette. Wired to the Appearance and Rices pages.
-func applyRyokuTheme() error {
+func applySignatureTheme() error {
 	// Merge so sizing, weather and preserved sidebar content choices survive.
 	frameBars, ok := readJSONMap(shellStorePath())["frameBars"].(map[string]any)
 	if !ok {
 		frameBars = map[string]any{}
 	}
-	frameBars["style"] = "ryoku-frame"
+	frameBars["style"] = "omarchy-settings-frame"
 	// The terminal family is an independent user choice and is intentionally
 	// absent from this UI-theme patch.
 	mergeShellJSON(map[string]any{
@@ -339,8 +339,8 @@ func applyRyokuTheme() error {
 	// clear any active-rice marker: the signature is a fresh look, not a rice,
 	// so the Rices page must not keep showing the last rice as applied.
 	setActiveRice("")
-	// the Ryoku mark: the 力 glyph, no custom logo, tinted to the accent, so the
-	// signature brand reads as Ryoku (the desktop name is left as the user set it).
+	// the Omarchy Settings mark: the 力 glyph, no custom logo, tinted to the accent, so the
+	// signature brand reads as Omarchy Settings (the desktop name is left as the user set it).
 	mergeBrandJSON(map[string]any{"markText": "力", "markImage": "", "markTint": true})
 	// colours follow the wallpaper (mono is retired) + regen the border lua,
 	// reload hypr and kitty.
@@ -352,7 +352,7 @@ func applyRyokuTheme() error {
 func mergeShellJSON(keys map[string]any) { mergeStore("shell.json", keys) }
 func mergeBrandJSON(keys map[string]any) { mergeStore("brand.json", keys) }
 func mergeStore(name string, keys map[string]any) {
-	p := filepath.Join(configHome(), "ryoku", name)
+	p := filepath.Join(configHome(), "omarchy-settings", name)
 	m := map[string]any{}
 	if b, err := os.ReadFile(p); err == nil {
 		_ = json.Unmarshal(b, &m)

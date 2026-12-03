@@ -1,10 +1,11 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 // App Overrides (DESIGN.md section 11, ADVANCED). Per-app look overrides layered
 // on top of the global Appearance, matched by window class (and an optional

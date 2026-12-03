@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ryoku::decor
+namespace omarchy::decor
 {
 bool option_values_t::has_effect() const
 {

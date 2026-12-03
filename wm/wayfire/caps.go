@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // Every entry here must actually be honoured in act or apply. Claiming one
@@ -95,16 +95,16 @@ var windowRuleActions = []string{
 	"pin", "maximize", "opacity", "workspace",
 }
 
-// The packages ryoku-desktop-wayfire is made of: the variant package itself,
+// The packages omarchy-settings-desktop-wayfire is made of: the variant package itself,
 // wayfire, the X11 bridge wayfire runs natively, the wlroots portal backend
 // that serves screencast and screenshot outside Mutter, wlsunset for gamma,
 // and wlopm for Wayfire's output-power protocol. wlr-randr supplies the mode
 // inventory Wayfire's JSON IPC omits. Kept in step with that package's depends
-// (release/packages/ryoku-desktop-wayfire/PKGBUILD); this is the list a
-// switch away from wayfire reclaims, minus ryoku-desktop, which is shared
+// (release/packages/omarchy-settings-desktop-wayfire/PKGBUILD); this is the list a
+// switch away from wayfire reclaims, minus omarchy-settings-desktop, which is shared
 // with the compositor that replaces it.
 var compositorPackages = []string{
-	"ryoku-desktop-wayfire",
+	"omarchy-settings-desktop-wayfire",
 	"wayfire",
 	"xorg-xwayland",
 	"xdg-desktop-portal-wlr",

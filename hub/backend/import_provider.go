@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 type providerImportMetadata struct {
@@ -249,10 +249,10 @@ func providerPatchFor(scan providerImportScan, choices map[string]conflictChoice
 		if bind.Conflict {
 			choice = choices[bind.Norm]
 			if choice.mode == "" {
-				choice.mode = "ryoku"
+				choice.mode = "omarchy"
 			}
 		}
-		if choice.mode == "ryoku" {
+		if choice.mode == "omarchy" {
 			continue
 		}
 		combo := bind.Combo

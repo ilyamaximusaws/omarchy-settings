@@ -1,6 +1,7 @@
 import QtQuick
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui.Singletons
 
+import "../Singletons"
 // The display row on the window-manager page: a link toggle, then one tab per
 // output. Linked, only the first output's tab is live and every setting applies
 // to all screens. Unlinked, every output tab is live and edits its own scope.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# extended sysread for the Ryoku Hub Profile dossier (stat sheet next to the
+# extended sysread for the Omarchy Settings Hub Profile dossier (stat sheet next to the
 # specimen card). one field per line, exact order SysInfo.qml's extended parser
 # wants. each field falls back to "-" or "" if its source is gone, so the panel
-# degrades cleanly. separate from ryoku-sysinfo so the pill's 30s poll stays light.
+# degrades cleanly. separate from omarchy-settings-sysinfo so the pill's 30s poll stays light.
 export LC_ALL=C
 
 read -r l1 _ < /proc/loadavg
@@ -26,7 +26,7 @@ done
 
 # palette, comma-joined, for the swatch strip.
 palette=""
-cj="${XDG_CACHE_HOME:-$HOME/.cache}/ryoku/colors.json"
+cj="${XDG_CACHE_HOME:-$HOME/.cache}/omarchy/colors.json"
 if [ -s "$cj" ] && command -v jq >/dev/null 2>&1; then
     palette=$(jq -r '[.color0,.color1,.color2,.color3,.color4,.color5,.color6,.color7,.color8,.color9,.color10,.color11,.color12,.color13,.color14,.color15]|join(",")' "$cj" 2>/dev/null)
 fi
@@ -35,7 +35,7 @@ fi
 # dossier reads the same under any window manager. the seam reports the provider
 # version; the kernel's DRM state names every connector a compositor is actively
 # driving, which is set the same way no matter which one is running.
-wm_ver=$(ryoku wm status 2>/dev/null | sed -n 's/^Version: //p' | awk '{print $1; exit}')
+wm_ver=$(omarchy wm status 2>/dev/null | sed -n 's/^Version: //p' | awk '{print $1; exit}')
 monitors=0
 for e in /sys/class/drm/card*-*/enabled; do
     [ "$(cat "$e" 2>/dev/null)" = enabled ] && monitors=$((monitors + 1))
@@ -48,7 +48,7 @@ free --si | awk '/Swap:/{ if ($2 > 0) printf "%d%%\n", $3 / $2 * 100; else print
 printf '%s\n' "$bat"
 printf '%s\n' "$wm_ver"
 printf '%s\n' "$monitors"
-ryoku-host pkg count 2>/dev/null || printf '0\n'
-ryoku-host pkg count --foreign 2>/dev/null || printf '0\n'
+omarchy-settings-host pkg count 2>/dev/null || printf '0\n'
+omarchy-settings-host pkg count --foreign 2>/dev/null || printf '0\n'
 printf '%s\n' "${XCURSOR_THEME:--}${XCURSOR_SIZE:+ · $XCURSOR_SIZE}"
 printf '%s\n' "$palette"

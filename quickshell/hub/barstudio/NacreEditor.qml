@@ -1,8 +1,9 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Ryoku.Ui.Singletons
-import Ryoku.FrameBars
+import OmarchySettings.Ui.Singletons
+import OmarchySettings.FrameBars
 
 Column {
     id: root

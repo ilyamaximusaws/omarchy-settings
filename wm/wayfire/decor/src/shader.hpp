@@ -7,7 +7,7 @@
 
 #include "options.hpp"
 
-namespace ryoku::decor
+namespace omarchy::decor
 {
 class decoration_shader_t
 {

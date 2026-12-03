@@ -103,7 +103,7 @@ func TestPublishRice(t *testing.T) {
 	if man.Schema != 1 || man.ID != "cool" || man.Category != "rices" || man.Version != e.Version {
 		t.Fatalf("manifest envelope mismatch = %+v", man)
 	}
-	if man.Destination != "ryoku/rices/cool" {
+	if man.Destination != "omarchy/rices/cool" {
 		t.Fatalf("manifest destination = %q", man.Destination)
 	}
 	if len(man.Files) == 0 {

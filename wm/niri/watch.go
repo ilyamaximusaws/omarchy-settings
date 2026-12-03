@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // niri's event stream carries the whole picture: a connect replays full

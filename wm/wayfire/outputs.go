@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // outputs is the write half of the display seam for wayfire: it renders the

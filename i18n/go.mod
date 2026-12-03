@@ -1,3 +1,3 @@
-module ryoku-i18n
+module omarchysettings.i18n
 
 go 1.23

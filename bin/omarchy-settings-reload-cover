@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The cover imports Ryoku.Ui (I18n). Packaged boxes find it on Qt's default
+# The cover imports Omarchy Settings.Ui (I18n). Packaged boxes find it on Qt's default
 # /usr/lib/qt6/qml; a checkout deploy installs it under ~/.local. Begin can
 # run straight from a compositor autostart, whose environment may carry
 # neither, so put the home module dir on the path before launching qs.
@@ -10,11 +10,11 @@ if [[ -d "$HOME/.local/lib/qt6/qml" ]]; then
     export QML2_IMPORT_PATH="${QML2_IMPORT_PATH:+$QML2_IMPORT_PATH:}$HOME/.local/lib/qt6/qml"
 fi
 
-state="${XDG_RUNTIME_DIR:-/tmp}/ryoku-reload-cover.json"
+state="${XDG_RUNTIME_DIR:-/tmp}/omarchy-settings-reload-cover.json"
 base="${XDG_CONFIG_HOME:-$HOME/.config}"
-dir="${RYOKU_SHELL_DIR:+$RYOKU_SHELL_DIR/quickshell/reload-cover}"
+dir="${OMARCHY_SETTINGS_SHELL_DIR:+$OMARCHY_SETTINGS_SHELL_DIR/quickshell/reload-cover}"
 dir="${dir:-$base/quickshell/reload-cover}"
-[[ -f "$dir/shell.qml" ]] || dir="/usr/share/ryoku/reload-cover"
+[[ -f "$dir/shell.qml" ]] || dir="/usr/share/omarchy/reload-cover"
 
 pid_start() {
     awk '{ print $22 }' "/proc/$1/stat" 2>/dev/null || true
@@ -68,7 +68,7 @@ stop_owned() {
 }
 reap_after_exit() {
     local token="$1" pid="$2" start="$3"
-    local ticks="${RYOKU_RELOAD_COVER_WATCHDOG_TICKS:-600}"
+    local ticks="${OMARCHY_SETTINGS_RELOAD_COVER_WATCHDOG_TICKS:-600}"
     [[ $ticks =~ ^[1-9][0-9]*$ ]] || ticks=600
     (
         for _ in $(seq 1 "$ticks"); do
@@ -113,11 +113,11 @@ mode="${2:-reload}"
 case "${1:-}" in
     begin)
         [[ $mode == reload || $mode == boot ]] || {
-            printf 'usage: ryoku-reload-cover begin [boot] | finish <token> | fail <token>\n' >&2
+            printf 'usage: omarchy-settings-reload-cover begin [boot] | finish <token> | fail <token>\n' >&2
             exit 2
         }
         reclaim_state || exit 1
-        if [[ ${RYOKU_RELOAD_COVER_TEST:-0} == 1 ]]; then
+        if [[ ${OMARCHY_SETTINGS_RELOAD_COVER_TEST:-0} == 1 ]]; then
             token="test-$(date +%s%N)"
             claim_state "$token" || exit 1
             write_state "$token" "$$"
@@ -132,9 +132,9 @@ case "${1:-}" in
         token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
         claim_state "$token" || exit 1
         if command -v setsid >/dev/null 2>&1; then
-            setsid env RYOKU_RELOAD_COVER_TOKEN="$token" RYOKU_RELOAD_COVER_MODE="$mode" qs -p "$dir" >/dev/null 2>&1 < /dev/null &
+            setsid env OMARCHY_SETTINGS_RELOAD_COVER_TOKEN="$token" OMARCHY_SETTINGS_RELOAD_COVER_MODE="$mode" qs -p "$dir" >/dev/null 2>&1 < /dev/null &
         else
-            env RYOKU_RELOAD_COVER_TOKEN="$token" RYOKU_RELOAD_COVER_MODE="$mode" qs -p "$dir" >/dev/null 2>&1 < /dev/null &
+            env OMARCHY_SETTINGS_RELOAD_COVER_TOKEN="$token" OMARCHY_SETTINGS_RELOAD_COVER_MODE="$mode" qs -p "$dir" >/dev/null 2>&1 < /dev/null &
         fi
         pid=$!
         write_state "$token" "$pid"
@@ -155,7 +155,7 @@ case "${1:-}" in
     finish)
         token="${2:-}"
         [[ -n $token && $(state_token) == "$token" ]] || exit 0
-        if [[ ${RYOKU_RELOAD_COVER_TEST:-0} == 1 ]]; then
+        if [[ ${OMARCHY_SETTINGS_RELOAD_COVER_TEST:-0} == 1 ]]; then
             rm -f "$state"
             exit 0
         fi
@@ -173,10 +173,10 @@ case "${1:-}" in
     fail)
         token="${2:-}"
         [[ -n $token && $(state_token) == "$token" ]] || exit 0
-        [[ ${RYOKU_RELOAD_COVER_TEST:-0} == 1 ]] || call_bool fail "$token"
+        [[ ${OMARCHY_SETTINGS_RELOAD_COVER_TEST:-0} == 1 ]] || call_bool fail "$token"
         ;;
     *)
-        printf 'usage: ryoku-reload-cover begin [boot] | finish <token> | fail <token>\n' >&2
+        printf 'usage: omarchy-settings-reload-cover begin [boot] | finish <token> | fail <token>\n' >&2
         exit 2
         ;;
 esac

@@ -26,7 +26,7 @@ func shimaTestLauncher(t *testing.T) string {
 	root := filepath.Join(dir, "runtime")
 	os.Mkdir(root, 0700)
 	os.WriteFile(filepath.Join(root, "shell.qml"), []byte("ShellRoot {}"), 0600)
-	path := filepath.Join(dir, "ryoku-shima")
+	path := filepath.Join(dir, "omarchy-settings-shima")
 	os.WriteFile(path, []byte("#!/bin/sh\nprintf '%s\\n' '"+root+"'\n"), 0700)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("NIRI_SOCKET", "/test/niri.sock")
@@ -37,11 +37,11 @@ func shimaTestLauncher(t *testing.T) string {
 func TestShimaSelectionUsesInstalledRuntime(t *testing.T) {
 	d := shimaTestDaemon(t, "iris")
 	shimaTestLauncher(t)
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "0")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "0")
 	if key, _ := d.desktopSelection(); key != "native" {
 		t.Fatal(key)
 	}
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "1")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "1")
 	if key, _ := d.desktopSelection(); key == "native" {
 		t.Fatal("enabled runtime not selected")
 	}
@@ -54,7 +54,7 @@ func TestShimaSelectionUsesInstalledRuntime(t *testing.T) {
 func TestShimaCommandHasPrivateReadinessAndManagedEnvironment(t *testing.T) {
 	d := shimaTestDaemon(t, "iris")
 	shimaTestLauncher(t)
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "1")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "1")
 	cmd, run, err := d.desktopCommand()
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +63,7 @@ func TestShimaCommandHasPrivateReadinessAndManagedEnvironment(t *testing.T) {
 	if !run.shima || cmd.SysProcAttr == nil || !cmd.SysProcAttr.Setpgid {
 		t.Fatal("not supervised as an owned group")
 	}
-	if !strings.Contains(strings.Join(cmd.Env, "\n"), "RYOKU_SHIMA_MANAGED=1") {
+	if !strings.Contains(strings.Join(cmd.Env, "\n"), "OMARCHY_SETTINGS_SHIMA_MANAGED=1") {
 		t.Fatal("missing ownership")
 	}
 	if shimaReady(run.ready, 123) {
@@ -97,7 +97,7 @@ func TestShimaFallbackPreservesSettingsAndPreviousStyle(t *testing.T) {
 func TestShimaReadinessTimeoutStopsOwnedProcess(t *testing.T) {
 	d := shimaTestDaemon(t, "iris")
 	launcher := shimaTestLauncher(t)
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "1")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "1")
 	cmd := exec.Command("sleep", "30")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
@@ -121,7 +121,7 @@ func TestShimaReadinessTimeoutStopsOwnedProcess(t *testing.T) {
 
 func TestShimaSelectionChangeStopsOldRootBeforeReplacement(t *testing.T) {
 	d := shimaTestDaemon(t, "python")
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "0")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "0")
 	cmd := exec.Command("sleep", "30")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
@@ -197,7 +197,7 @@ func TestShimaWindowCleanupIsScopedToRuntimeAndToken(t *testing.T) {
 	}{
 		{[]string{"qs", "-p", root + "/settings.qml"}, env, true},
 		{[]string{".quickshell-wrapped", "-p", root + "/waffle-settings.qml"}, env, true},
-		{[]string{"qs", "-p", root + "/settings.qml"}, "RYOKU_SHIMA_READY_FILE=/other", false},
+		{[]string{"qs", "-p", root + "/settings.qml"}, "OMARCHY_SETTINGS_SHIMA_READY_FILE=/other", false},
 		{[]string{"qs", "-p", "/other/hub.qml"}, env, false},
 		{[]string{"qs", "-p", root + "/settings.qml", "ipc", "call", "settings", "open"}, env, false},
 		{[]string{"firefox", "-p", root}, env, false},
@@ -221,8 +221,8 @@ func TestShimaStaleFailureDoesNotOverwriteNewSelection(t *testing.T) {
 func TestShimaBrokenFallbackCannotRestartLoop(t *testing.T) {
 	d := shimaTestDaemon(t, "iris")
 	shimaTestLauncher(t)
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "")
-	d.settings.path = "/proc/ryoku-shima-no-config/shell.json"
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "")
+	d.settings.path = "/proc/omarchy-settings-shima-no-config/shell.json"
 	d.fallbackShima("test failure")
 	if key, _ := d.desktopSelection(); key != "native" {
 		t.Fatal("failed persistence permits a restart loop")
@@ -232,11 +232,11 @@ func TestShimaBrokenFallbackCannotRestartLoop(t *testing.T) {
 func TestShimaUpstreamRemainsOptIn(t *testing.T) {
 	d := shimaTestDaemon(t, "iris")
 	shimaTestLauncher(t)
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "")
 	if key, launcher := d.desktopSelection(); key != "native" || launcher != "" {
 		t.Fatalf("legacy Shima is not the safe default: %q %q", key, launcher)
 	}
-	t.Setenv("RYOKU_SHIMA_UPSTREAM", "1")
+	t.Setenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM", "1")
 	t.Setenv("NIRI_SOCKET", "")
 	if key, launcher := d.desktopSelection(); key != "native" || launcher != "" {
 		t.Fatalf("non-Niri environment must retain legacy Shima: %q %q", key, launcher)

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The daemon reaches the compositor only through d.wmc and the state its watcher

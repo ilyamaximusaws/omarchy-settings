@@ -1,11 +1,11 @@
 #!/bin/bash
-# ryoku-app: launch the user's chosen app for a role, or the Ryoku default.
+# omarchy-settings-app: launch the user's chosen app for a role, or the Omarchy Settings default.
 #
-#	ryoku-app terminal              open the terminal
-#	ryoku-app terminal -- btop      run btop inside it
+#	omarchy-settings-app terminal              open the terminal
+#	omarchy-settings-app terminal -- btop      run btop inside it
 #
-# The choice lives in the Hub's store (~/.config/ryoku/desktop.json,
-# "desktop.apps"); the Default Apps page (Ryoku Settings) writes it. Reading it
+# The choice lives in the Hub's store (~/.config/omarchy/desktop.json,
+# "desktop.apps"); the Default Apps page (Omarchy Settings) writes it. Reading it
 # here means a swap takes effect on the next launch with no reload. The fallbacks
 # match the shipped binds, so an unconfigured system behaves exactly as before.
 set -euo pipefail
@@ -19,17 +19,17 @@ unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID \
 	__QUICKSHELL_CRASH_DUMP_FD __QUICKSHELL_CRASH_LOG_FD __QUICKSHELL_CRASH_SIGNAL
 
 role="${1:-}"
-[ -n "$role" ] || { echo "usage: ryoku-app <role> [-- <program> [arg...]]" >&2; exit 2; }
+[ -n "$role" ] || { echo "usage: omarchy-settings-app <role> [-- <program> [arg...]]" >&2; exit 2; }
 shift
 
 inner=()
 if [ "${1:-}" = "--" ]; then
 	shift
 	inner=("$@")
-	[ ${#inner[@]} -gt 0 ] || { echo "ryoku-app: -- needs a program to run" >&2; exit 2; }
+	[ ${#inner[@]} -gt 0 ] || { echo "omarchy-settings-app: -- needs a program to run" >&2; exit 2; }
 fi
 
-conf="${XDG_CONFIG_HOME:-$HOME/.config}/ryoku"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy"
 # The Hub writes the role under desktop.json's desktop.apps.
 store="$conf/desktop.json"
 # The retired store is still honoured so a box the doctor has not migrated yet
@@ -97,14 +97,14 @@ fi
 [ -n "$cmd" ] || cmd="$(fallback "$role")"
 
 if [ -z "$cmd" ]; then
-	notify-send "Ryoku" "No app set for \"$role\". Pick one in Settings > Default Apps." 2>/dev/null || true
+	notify-send "Omarchy Settings" "No app set for \"$role\". Pick one in Settings > Default Apps." 2>/dev/null || true
 	exit 1
 fi
 if (( stored )); then
 	read -r -a command_argv <<<"$cmd"
 	command_bin="${command_argv[0]:-}"
 	if [ -z "$command_bin" ] || ! command -v "$command_bin" >/dev/null 2>&1; then
-		notify-send "Ryoku" "The app set for \"$role\" is unavailable. Pick another in Settings > Default Apps." 2>/dev/null || true
+		notify-send "Omarchy Settings" "The app set for \"$role\" is unavailable. Pick another in Settings > Default Apps." 2>/dev/null || true
 		exit 1
 	fi
 fi

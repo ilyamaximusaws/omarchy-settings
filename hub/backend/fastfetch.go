@@ -32,7 +32,7 @@ const (
 	ffAccent           = "226;52;42"
 	ffPaletteFixed     = "fixed"
 	ffPaletteWallpaper = "wallpaper"
-	ffBaseOSToken      = "{$RYOKU_BASE_OS}"
+	ffBaseOSToken      = "{$OMARCHY_SETTINGS_BASE_OS}"
 )
 
 var (
@@ -42,8 +42,8 @@ var (
 	ffKeysColor      = regexp.MustCompile(`(?:38;2;)?([0-9]+;[0-9]+;[0-9]+)`)
 	ffHexColor       = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 	ffTrueColorRe    = regexp.MustCompile("\x1b\\[((?:1;)?)38;2;([0-9]+;[0-9]+;[0-9]+)m")
-	ffRecolorLineRe  = regexp.MustCompile(`(?m)^[\t ]*//[\t ]*ryoku:recolor[\t ]+([^\r\n]+)`)
-	ffRendererLineRe = regexp.MustCompile(`(?m)^//[\t ]*ryoku:renderer[\t ]+(\S+)[\t ]*$`)
+	ffRecolorLineRe  = regexp.MustCompile(`(?m)^[\t ]*//[\t ]*omarchy:recolor[\t ]+([^\r\n]+)`)
+	ffRendererLineRe = regexp.MustCompile(`(?m)^//[\t ]*omarchy:renderer[\t ]+(\S+)[\t ]*$`)
 	ffRecolorPairRe  = regexp.MustCompile(`([A-Za-z][A-Za-z0-9_-]*)=([A-Za-z][A-Za-z0-9_-]*)`)
 	// ffSlotTrueColorRe matches a rice's inline fastfetch colour placeholder
 	// "{#38;2;R;G;B}", whose R;G;B is a fixed brand tone baked into the format
@@ -69,19 +69,19 @@ func ffRecolorLine(config []byte) string {
 func ffWithMarkers(config []byte, renderer, recolor string) []byte {
 	var head []byte
 	if renderer != "" {
-		head = append(head, "// ryoku:renderer "+renderer+"\n"...)
+		head = append(head, "// omarchy:renderer "+renderer+"\n"...)
 	}
 	if recolor != "" {
-		head = append(head, "// ryoku:recolor "+recolor+"\n"...)
+		head = append(head, "// omarchy:recolor "+recolor+"\n"...)
 	}
 	return append(head, config...)
 }
 
 func ffBaseOS() string {
-	if base, ok := os.LookupEnv("RYOKU_BASE_OS"); ok {
+	if base, ok := os.LookupEnv("OMARCHY_SETTINGS_BASE_OS"); ok {
 		return base
 	}
-	out, err := exec.Command("ryoku-base-os").Output()
+	out, err := exec.Command("omarchy-settings-base-os").Output()
 	if err != nil {
 		return "Linux"
 	}
@@ -101,13 +101,13 @@ func fastfetchDir() string {
 
 func fastfetchConfigPath() string { return filepath.Join(fastfetchDir(), "config.jsonc") }
 func fastfetchPalettePath() string {
-	return filepath.Join(cacheHome(), "ryoku", "colors.json")
+	return filepath.Join(cacheHome(), "omarchy-settings", "colors.json")
 }
 func fastfetchPaletteStatePath() string {
-	return filepath.Join(filepath.Dir(fastfetchDir()), "ryoku", "fastfetch.json")
+	return filepath.Join(filepath.Dir(fastfetchDir()), "omarchy-settings", "fastfetch.json")
 }
 func fastfetchJapaneseGlossEnabled() bool {
-	b, err := os.ReadFile(filepath.Join(configHome(), "ryoku", "shell.json"))
+	b, err := os.ReadFile(filepath.Join(configHome(), "omarchy", "shell.json"))
 	if err != nil {
 		return true
 	}
@@ -884,7 +884,7 @@ func fastfetchEffectiveFresh(path string, mode string, japaneseGloss bool) bool 
 			return false
 		}
 	}
-	shellStore := filepath.Join(configHome(), "ryoku", "shell.json")
+	shellStore := filepath.Join(configHome(), "omarchy", "shell.json")
 	if info, err := os.Stat(shellStore); err == nil && out.ModTime().Before(info.ModTime()) {
 		return false
 	}
@@ -1064,7 +1064,7 @@ func previewFastfetch(m ffModel) error {
 		return err
 	}
 	b = applyFastfetchJapaneseGloss(b, fastfetchJapaneseGlossEnabled())
-	tmp, err := os.CreateTemp("", "ryoku-ff-*.jsonc")
+	tmp, err := os.CreateTemp("", "omarchy-settings-ff-*.jsonc")
 	if err != nil {
 		return err
 	}
@@ -1076,7 +1076,7 @@ func previewFastfetch(m ffModel) error {
 	// --logo none: the emblem is previewed in the Hub, this is just the readout.
 	// --pipe false keeps the truecolor SGR the Hub parses into rich text.
 	cmd := exec.Command("fastfetch", "--config", tmp.Name(), "--logo", "none", "--pipe", "false")
-	cmd.Env = append(os.Environ(), "RYOKU_BASE_OS="+ffBaseOS())
+	cmd.Env = append(os.Environ(), "OMARCHY_SETTINGS_BASE_OS="+ffBaseOS())
 	out, _ := cmd.Output()
 	os.Stdout.Write(out)
 	return nil
@@ -1095,13 +1095,13 @@ func importFastfetchLogo(src string) (string, error) {
 		return "", err
 	}
 	if strings.EqualFold(filepath.Ext(src), ".svg") {
-		out := filepath.Join(dir, "ryoku-logo.png")
+		out := filepath.Join(dir, "omarchy-settings-logo.png")
 		if err := ffRasterizeSVG(src, out); err != nil {
 			return "", err
 		}
 		return out, nil
 	}
-	dst := filepath.Join(dir, "ryoku-logo"+strings.ToLower(filepath.Ext(src)))
+	dst := filepath.Join(dir, "omarchy-settings-logo"+strings.ToLower(filepath.Ext(src)))
 	if err := ffCopyFile(src, dst); err != nil {
 		return "", err
 	}
@@ -1189,14 +1189,14 @@ func ffBakeDither(src, dst string) error {
 	return png.Encode(w, out)
 }
 
-// removeFastfetchLogo deletes the imported emblem (ryoku-logo.*, including any
+// removeFastfetchLogo deletes the imported emblem (omarchy-settings-logo.*, including any
 // bake) from the fastfetch dir and reports what it removed. It only touches
-// ryoku-logo.* inside that dir, so the shipped fastfetch-emblem.png is never in
+// omarchy-settings-logo.* inside that dir, so the shipped fastfetch-emblem.png is never in
 // range. If config.jsonc still points at a deleted file, it repoints the source at
 // the shipped emblem so the live readout does not reference a file that is gone.
 func removeFastfetchLogo() (string, error) {
 	dir := fastfetchDir()
-	matches, err := filepath.Glob(filepath.Join(dir, "ryoku-logo.*"))
+	matches, err := filepath.Glob(filepath.Join(dir, "omarchy-settings-logo.*"))
 	if err != nil {
 		return "", err
 	}
@@ -1220,10 +1220,10 @@ func removeFastfetchLogo() (string, error) {
 }
 
 // applyFastfetchEmblem installs src as the readout's emblem the way the Hub's
-// import does: copied to ryoku-logo.<ext> in the fastfetch dir, a user-owned
+// import does: copied to omarchy-settings-logo.<ext> in the fastfetch dir, a user-owned
 // name no package ships, and config.jsonc repointed at it. It returns the
 // stored source. A rice used to copy its emblem over the SHIPPED
-// fastfetch-emblem.png instead, which `ryoku materialize` re-lays on every
+// fastfetch-emblem.png instead, which `omarchy materialize` re-lays on every
 // update, so the rice's logo reset to the brand mark each time (docs/updates.md:
 // never write into a shipped path).
 func applyFastfetchEmblem(src string) (string, error) {
@@ -1244,7 +1244,7 @@ func applyFastfetchEmblem(src string) (string, error) {
 }
 
 // fastfetchOnShippedEmblem reports whether the readout draws the package's own
-// fastfetch-emblem.png (or nothing Ryoku wrote): the state a rice emblem lands in
+// fastfetch-emblem.png (or nothing Omarchy Settings wrote): the state a rice emblem lands in
 // after materialize clobbered it, and the only state `rice emblem` repairs.
 func fastfetchOnShippedEmblem() bool {
 	m, err := loadFastfetch()

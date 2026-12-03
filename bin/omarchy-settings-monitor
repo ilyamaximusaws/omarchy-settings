@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# ryoku-monitor: per-display scale from DPI, for Hyprland.
+# omarchy-settings-monitor: per-display scale from DPI, for Hyprland.
 #
 # `autoscale` = scale per output from real px density (px / physical mm), so a
 # high-DPI panel zooms and a low-DPI external sits at 1x. applied live via
@@ -17,45 +17,45 @@
 set -euo pipefail
 
 # the drop-in hyprland.lua require()s. always rewritten in full, never skip-if-exists.
-monitors_conf="${RYOKU_MONITORS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors.lua}"
+monitors_conf="${OMARCHY_SETTINGS_MONITORS_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors.lua}"
 
-# Named monitor profiles (Ryoku Settings). keyed by hardware identity, not the
+# Named monitor profiles (Omarchy Settings). keyed by hardware identity, not the
 # connector, so the layout follows the physical displays across reshuffles.
-monitors_dir="${RYOKU_MONITORS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/monitors}"
+monitors_dir="${OMARCHY_SETTINGS_MONITORS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/monitors}"
 
 # manual overrides. ~/.config/hypr/monitors_user.lua is hand-written and
 # require()d after the generated monitors.lua, so anything in there wins.
 # autoscale skips any output named there: a fake / generic EDID that needs a
 # forced mode or modeline, or a layout you want kept, never fights detection.
-monitors_user="${RYOKU_MONITORS_USER:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors_user.lua}"
+monitors_user="${OMARCHY_SETTINGS_MONITORS_USER:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors_user.lua}"
 
-# last layout from Ryoku Settings (Apply, not a named profile). autoscale
+# last layout from Omarchy Settings (Apply, not a named profile). autoscale
 # recalls it for the connected display set so an explicit choice (hand-set
 # scale above all) survives a relogin instead of being recomputed from DPI.
 # hardware-keyed like a profile but implicit + singular (latest Apply); a
 # forced DPI pass wipes it.
-applied_layout="${RYOKU_MONITORS_APPLIED:-${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/monitors-applied.json}"
+applied_layout="${OMARCHY_SETTINGS_MONITORS_APPLIED:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/monitors-applied.json}"
 
-# ryoku-clamshell's runtime state (same paths and overrides as the clamshell).
+# omarchy-settings-clamshell's runtime state (same paths and overrides as the clamshell).
 # While a docked lid is shut, the panel file lists the internal panels the
 # clamshell turned off. A layout recall must not turn them on under the lid.
-clamshell_lid_state="${RYOKU_CLAMSHELL_LID_EVENT_STATE:-${XDG_RUNTIME_DIR:-/tmp}/ryoku-clamshell-${UID:-$(id -u)}.lid}"
-clamshell_panel_state="${RYOKU_CLAMSHELL_PANEL_STATE:-${XDG_RUNTIME_DIR:-/tmp}/ryoku-clamshell-${UID:-$(id -u)}.panels}"
-lid_switch_glob="${RYOKU_LID_STATE_GLOB:-/proc/acpi/button/lid/*/state}"
-clamshell_bin="${RYOKU_CLAMSHELL_BIN:-ryoku-clamshell}"
+clamshell_lid_state="${OMARCHY_SETTINGS_CLAMSHELL_LID_EVENT_STATE:-${XDG_RUNTIME_DIR:-/tmp}/omarchy-settings-clamshell-${UID:-$(id -u)}.lid}"
+clamshell_panel_state="${OMARCHY_SETTINGS_CLAMSHELL_PANEL_STATE:-${XDG_RUNTIME_DIR:-/tmp}/omarchy-settings-clamshell-${UID:-$(id -u)}.panels}"
+lid_switch_glob="${OMARCHY_SETTINGS_LID_STATE_GLOB:-/proc/acpi/button/lid/*/state}"
+clamshell_bin="${OMARCHY_SETTINGS_CLAMSHELL_BIN:-omarchy-settings-clamshell}"
 
 # Super+P keeps its undo layout only for this login. The mirror itself never
 # reaches monitors.lua.
-monitor_runtime_dir="${RYOKU_MONITOR_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-/tmp}}"
-toggle_layout="${RYOKU_MONITOR_TOGGLE_STATE:-$monitor_runtime_dir/ryoku-monitor-${UID:-$(id -u)}.toggle.json}"
+monitor_runtime_dir="${OMARCHY_SETTINGS_MONITOR_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-/tmp}}"
+toggle_layout="${OMARCHY_SETTINGS_MONITOR_TOGGLE_STATE:-$monitor_runtime_dir/omarchy-settings-monitor-${UID:-$(id -u)}.toggle.json}"
 
 # A hot-unplug waits briefly before waking a deliberately disabled output.
 # The marker makes repeated hotplug hooks share the same completed fallback.
-fallback_state="${RYOKU_MONITOR_FALLBACK_STATE:-$monitor_runtime_dir/ryoku-monitor-${UID:-$(id -u)}.fallback}"
-fallback_lock="${RYOKU_MONITOR_FALLBACK_LOCK:-$monitor_runtime_dir/ryoku-monitor-${UID:-$(id -u)}.fallback.lock}"
-fallback_delay="${RYOKU_MONITOR_FALLBACK_DELAY:-3}"
-drm_root="${RYOKU_MONITOR_DRM_ROOT:-/sys/class/drm}"
-gpu_bin="${RYOKU_MONITOR_GPU:-ryoku-gpu}"
+fallback_state="${OMARCHY_SETTINGS_MONITOR_FALLBACK_STATE:-$monitor_runtime_dir/omarchy-settings-monitor-${UID:-$(id -u)}.fallback}"
+fallback_lock="${OMARCHY_SETTINGS_MONITOR_FALLBACK_LOCK:-$monitor_runtime_dir/omarchy-settings-monitor-${UID:-$(id -u)}.fallback.lock}"
+fallback_delay="${OMARCHY_SETTINGS_MONITOR_FALLBACK_DELAY:-3}"
+drm_root="${OMARCHY_SETTINGS_MONITOR_DRM_ROOT:-/sys/class/drm}"
+gpu_bin="${OMARCHY_SETTINGS_MONITOR_GPU:-omarchy-settings-gpu}"
 
 # jq prelude for every scale-touching path. Hyprland only accepts a scale that
 # is a 1/120 multiple AND divides the mode's pixel width and height into whole
@@ -129,7 +129,7 @@ pinned_outputs() {
     | sed -E 's/.*"([^"]*)".*/\1/' | grep -v '^$' || true
 }
 
-# connector names of currently-connected displays the last applied layout (Ryoku
+# connector names of currently-connected displays the last applied layout (Omarchy Settings
 # Settings Apply) already configured, matched by hardware identity. A hotplug
 # autoscale skips these in the DPI pass, so plugging in a new monitor never
 # resets a display you already tuned. Empty when nothing was applied.
@@ -147,21 +147,21 @@ known_output_names() {
 
 require_hyprctl() {
   # fixtures (tests) skip the live compositor.
-  [[ -n ${RYOKU_MONITOR_JSON:-} ]] && return 0
+  [[ -n ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]] && return 0
   command -v hyprctl >/dev/null 2>&1 || {
-    echo "ryoku-monitor: hyprctl not found" >&2
+    echo "omarchy-settings-monitor: hyprctl not found" >&2
     exit 1
   }
 }
 
 require_jq() {
   command -v jq >/dev/null 2>&1 || {
-    echo "ryoku-monitor: jq not found" >&2
+    echo "omarchy-settings-monitor: jq not found" >&2
     exit 1
   }
 }
 
-# live monitor state as JSON. RYOKU_MONITOR_JSON points at a fixture file for
+# live monitor state as JSON. OMARCHY_SETTINGS_MONITOR_JSON points at a fixture file for
 # tests (and skips the live hyprctl side effects below).
 #
 # Hyprland's "disabled" flag alone is not trustworthy across versions:
@@ -183,8 +183,8 @@ require_jq() {
 # panel was never re-enabled and the screen stayed black.
 monitors_json() {
   local raw
-  if [[ -n ${RYOKU_MONITOR_JSON:-} ]]; then
-    raw="$(cat "$RYOKU_MONITOR_JSON")"
+  if [[ -n ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]]; then
+    raw="$(cat "$OMARCHY_SETTINGS_MONITOR_JSON")"
   else
     raw="$(hyprctl monitors all -j)"
   fi
@@ -200,9 +200,9 @@ monitors_json() {
 # and the DPI buckets below land on nonsense scales (the host window does the
 # real scaling anyway). force the 1x bucket for every output of a VM guest,
 # and for Virtual-* connectors on bare metal (same fabricated-EDID case).
-# RYOKU_MONITOR_VM=0/1 overrides detection for fixture tests.
+# OMARCHY_SETTINGS_MONITOR_VM=0/1 overrides detection for fixture tests.
 is_vm_guest() {
-  case "${RYOKU_MONITOR_VM:-}" in
+  case "${OMARCHY_SETTINGS_MONITOR_VM:-}" in
     1) return 0 ;;
     0) return 1 ;;
   esac
@@ -253,7 +253,7 @@ sync_gdk_scale() {
   local gdk
   gdk="$(monitors_json | gdk_scale_value 2>/dev/null)"
   [[ $gdk =~ ^[0-9]+$ ]] || gdk=1
-  if [[ -z ${RYOKU_MONITOR_JSON:-} ]]; then
+  if [[ -z ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]]; then
     hyprctl eval "hl.env(\"GDK_SCALE\", \"$gdk\")" >/dev/null 2>&1 || true
   fi
   printf '%s\n' "$gdk"
@@ -267,7 +267,7 @@ write_monitors_conf() {
   pinned_json="$(pinned_outputs | jq -R . | jq -s .)"
   mkdir -p "$(dirname "$monitors_conf")"
   {
-    printf '%s\n' "-- Managed by ryoku-monitor. Scale and position are captured from the live"
+    printf '%s\n' "-- Managed by omarchy-settings-monitor. Scale and position are captured from the live"
     printf '%s\n' "-- session (DPI-derived, never hardcoded); refresh is always highrr so a"
     printf '%s\n' "-- slow-training link cannot pin a low rate. This file is regenerated on"
     printf '%s\n' "-- every login and hotplug, so edits here are lost: put durable manual"
@@ -325,7 +325,7 @@ replace_if_changed() {
 # apply one rule live. the Lua config manager rejects `hyprctl keyword`, so live
 # changes go via `hyprctl eval` against the hl.monitor API.
 apply_monitor() {
-  [[ -n ${RYOKU_MONITOR_JSON:-} ]] && return 0
+  [[ -n ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]] && return 0
   local args="$1"
   if [[ $args != *"supports_hdr ="* ]]; then
     local output preset supports_hdr=-1
@@ -360,7 +360,7 @@ intended_modes_json() {
 # outputs whose live mode sits below intent, as "name<TAB>mode" (mode = the
 # intended one to re-assert). highrr/preferred is "below" when the panel
 # advertises a bigger res (or higher refresh at top res) than is live; an
-# explicit Ryoku Settings mode is "below" only while the panel still advertises
+# explicit Omarchy Settings mode is "below" only while the panel still advertises
 # it and the live mode differs. disabled / mirrored / monitors_user-pinned
 # outputs skipped. $1 = intent obj, $2 = pinned-name array; monitor JSON on stdin.
 drift_specs() {
@@ -396,7 +396,7 @@ drift_specs() {
 # relogin. re-asserting (highrr re-resolves to the now-available top mode; an
 # explicit pick is restored) recovers it in place. respects explicit modes and
 # any monitors_user.lua pin. --check reports drift (exit 1) and changes nothing;
-# that's the read-only signal `ryoku doctor` consumes.
+# that's the read-only signal `omarchy doctor` consumes.
 settle_modes() {
   local check_only=0
   [[ "${1:-}" == "--check" ]] && check_only=1
@@ -404,7 +404,7 @@ settle_modes() {
   intent="$(intended_modes_json)"
   pinned_json="$(pinned_outputs | jq -R . | jq -s .)"
   # a fixture never changes between reads and never applies, so single pass.
-  [[ -n ${RYOKU_MONITOR_JSON:-} ]] && max_tries=1
+  [[ -n ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]] && max_tries=1
   while ((tries < max_tries)); do
     drift="$(monitors_json | drift_specs "$intent" "$pinned_json" 2>/dev/null || true)"
     [[ -n $drift ]] || return 0
@@ -413,7 +413,7 @@ settle_modes() {
       [[ -n $name ]] || continue
       apply_monitor "output = \"$name\", mode = \"$mode\"" || true
     done <<<"$drift"
-    [[ -n ${RYOKU_MONITOR_JSON:-} ]] && return 0
+    [[ -n ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]] && return 0
     sleep 2
     tries=$((tries + 1))
   done
@@ -429,7 +429,7 @@ cmd_autoscale() {
     rm -f "$applied_layout"
   else
     # login/hotplug: an explicit choice for this display set wins over DPI
-    # (named profile first, then last Ryoku Settings Apply), so a hand-set
+    # (named profile first, then last Omarchy Settings Apply), so a hand-set
     # scale isn't reset on relogin.
     local prof
     if prof="$(matching_profile)" && [[ -n $prof ]]; then
@@ -438,13 +438,13 @@ cmd_autoscale() {
     fi
     if applied_matches; then
       load_layout_file "$applied_layout"
-      echo "ryoku-monitor: recalled the applied layout -> $monitors_conf"
+      echo "omarchy-settings-monitor: recalled the applied layout -> $monitors_conf"
       return
     fi
   fi
   local pinned
   pinned="$(pinned_outputs)"
-  # a display already tuned in Ryoku Settings (present in the applied layout) keeps
+  # a display already tuned in Omarchy Settings (present in the applied layout) keeps
   # its scale when another monitor hotplugs; only genuinely new displays are
   # DPI-scaled, so connecting a monitor never resets the one you already set up.
   local known
@@ -460,7 +460,7 @@ cmd_autoscale() {
     grep -qxF "$name" <<<"$known" && continue
     if awk -v a="$current" -v b="$wanted" 'BEGIN { exit (a == b) ? 1 : 0 }'; then
       apply_monitor "output = \"$name\", mode = \"$mode\", scale = $wanted"
-      echo "ryoku-monitor: $name -> scale $wanted"
+      echo "omarchy-settings-monitor: $name -> scale $wanted"
     fi
   done < <(monitors_json | dpi_specs)
 
@@ -482,7 +482,7 @@ cmd_autoscale() {
   local gdk
   gdk="$(sync_gdk_scale)"
   write_monitors_conf "$gdk"
-  echo "ryoku-monitor: wrote $monitors_conf (GDK_SCALE=$gdk)"
+  echo "omarchy-settings-monitor: wrote $monitors_conf (GDK_SCALE=$gdk)"
 }
 
 cmd_persist() {
@@ -491,12 +491,12 @@ cmd_persist() {
   local gdk
   gdk="$(sync_gdk_scale)"
   write_monitors_conf "$gdk"
-  echo "ryoku-monitor: wrote $monitors_conf (GDK_SCALE=$gdk)"
+  echo "omarchy-settings-monitor: wrote $monitors_conf (GDK_SCALE=$gdk)"
 }
 
 # re-assert each output's intended mode so a display that came up at a fallback
 # resolution recovers without a relogin. run at the end of an update and by
-# `ryoku doctor`. --check = report drift (exit 1), no change.
+# `omarchy doctor`. --check = report drift (exit 1), no change.
 cmd_settle() {
   require_hyprctl
   require_jq
@@ -564,7 +564,7 @@ restore_toggle_layout() {
     cmd_load "$profile" || return
   else
     load_layout_file "$toggle_layout" || return
-    echo "ryoku-monitor: restored the pre-mirror layout"
+    echo "omarchy-settings-monitor: restored the pre-mirror layout"
   fi
   rm -f "$toggle_layout"
 }
@@ -577,10 +577,10 @@ cmd_mirror() {
   local src="${1:-}" enabled
   [[ -n $src ]] || src="$(monitors_json | jq -r 'first(.[] | select(.focused and (.disabled | not)) | .name) // empty')"
   [[ -n $src ]] || src="$(monitors_json | jq -r 'first(.[] | select(.disabled | not) | .name) // empty')"
-  [[ -n $src ]] || { echo "ryoku-monitor: no monitor to mirror" >&2; return 1; }
+  [[ -n $src ]] || { echo "omarchy-settings-monitor: no monitor to mirror" >&2; return 1; }
   enabled="$(monitors_json | jq '[.[] | select(.disabled | not)] | length')"
   if (( enabled < 2 )); then
-    echo "ryoku-monitor: only one display; nothing to mirror"
+    echo "omarchy-settings-monitor: only one display; nothing to mirror"
     return 0
   fi
   save_toggle_layout
@@ -588,7 +588,7 @@ cmd_mirror() {
   while IFS=$'\t' read -r name mode scale; do
     [[ -n $name && $name != "$src" ]] || continue
     if apply_monitor "output = \"$name\", mode = \"$mode\", position = \"auto\", scale = $scale, mirror = \"$src\""; then
-      echo "ryoku-monitor: $name mirrors $src"
+      echo "omarchy-settings-monitor: $name mirrors $src"
       n=$((n + 1))
     fi
   done < <(monitors_json | jq -r '
@@ -611,7 +611,7 @@ cmd_extend() {
   fi
   if applied_matches; then
     load_layout_file "$applied_layout"
-    echo "ryoku-monitor: recalled the applied layout -> $monitors_conf"
+    echo "omarchy-settings-monitor: recalled the applied layout -> $monitors_conf"
     return
   fi
   local name mode position scale
@@ -635,7 +635,7 @@ cmd_toggle() {
   fi
 }
 
-# --- GUI / profile support (Ryoku Settings) ---
+# --- GUI / profile support (Omarchy Settings) ---
 #
 # the hub reads the live layout with `list`, applies a user-chosen one with
 # `apply` (live only) or `save NAME` (live + named profile), recalls one with
@@ -879,12 +879,12 @@ ensure_connected_output() {
 # xorg-xwayland) and swap it in, which Hyprland accepts as a forced timing.
 # Advertised modes, and modeline/highrr/preferred entries, pass through
 # untouched. Runs AFTER sanitize_layout, so the scale was already snapped against
-# the WxH form. JSON layout on stdin -> stdout. RYOKU_MONITOR_CVT points cvt at a
+# the WxH form. JSON layout on stdin -> stdout. OMARCHY_SETTINGS_MONITOR_CVT points cvt at a
 # stub for tests.
 expand_custom_modes() {
   local layout cvt_bin live needs out w h r ml
   layout="$(cat)"
-  cvt_bin="${RYOKU_MONITOR_CVT:-cvt}"
+  cvt_bin="${OMARCHY_SETTINGS_MONITOR_CVT:-cvt}"
   command -v "$cvt_bin" >/dev/null 2>&1 || { printf '%s' "$layout"; return; }
   live="$(monitors_json)"
   needs="$(jq -r --argjson live "$live" '
@@ -922,12 +922,12 @@ write_monitors_explicit() {
        and ($s[0] == ($s[0] | floor)) and $s[0] >= 2
     then ($s[0] | floor) else 1 end')"
   [[ $gdk =~ ^[0-9]+$ ]] || gdk=1
-  if [[ -z ${RYOKU_MONITOR_JSON:-} ]]; then
+  if [[ -z ${OMARCHY_SETTINGS_MONITOR_JSON:-} ]]; then
     hyprctl eval "hl.env(\"GDK_SCALE\", \"$gdk\")" >/dev/null 2>&1 || true
   fi
   mkdir -p "$(dirname "$monitors_conf")"
   {
-    printf '%s\n' "-- Managed by ryoku-monitor (Ryoku Settings layout). The per-output modes are"
+    printf '%s\n' "-- Managed by omarchy-settings-monitor (Omarchy Settings layout). The per-output modes are"
     printf '%s\n' "-- the ones chosen in the Displays section. This file is regenerated, so edits"
     printf '%s\n' "-- here are lost: put durable manual overrides in ~/.config/hypr/monitors_user.lua"
     printf '%s\n' "-- (see monitors_user.lua.example), which is loaded after this file and wins."
@@ -956,7 +956,7 @@ write_monitors_explicit() {
   } | replace_if_changed "$monitors_conf"
 }
 
-# When a display is set in Ryoku Settings, drop the matching output from an
+# When a display is set in Omarchy Settings, drop the matching output from an
 # installer-carried monitors_user.lua so the Hub choice wins. The reported bug:
 # a DE layout salvaged onto a fresh install lands in monitors_user.lua, which is
 # require()d after monitors.lua and outranks every Hub edit. Only a file the shell
@@ -967,7 +967,7 @@ write_monitors_explicit() {
 retire_carried_pins() {
   local json="$1"
   [[ -f $monitors_user ]] || return 0
-  grep -qF 'ryoku-shell-install' "$monitors_user" 2>/dev/null || return 0
+  grep -qF 'omarchy-settings-shell-install' "$monitors_user" 2>/dev/null || return 0
   local names name
   names="$(printf '%s' "$json" | jq -r '.[].output // empty' 2>/dev/null || true)"
   [[ -n $names ]] || return 0
@@ -997,7 +997,7 @@ cmd_apply() {
   mkdir -p "$(dirname "$applied_layout")"
   printf '%s' "$json" | jq '{monitors: .}' >"$applied_layout"
   retire_carried_pins "$json"
-  echo "ryoku-monitor: applied layout -> $monitors_conf"
+  echo "omarchy-settings-monitor: applied layout -> $monitors_conf"
 }
 
 # save the layout as a named, hardware-keyed profile and apply it now. JSON as
@@ -1006,7 +1006,7 @@ cmd_save() {
   require_hyprctl
   require_jq
   local name="${1:-}" json="${2:-}" effective
-  [[ -n $name ]] || { echo "ryoku-monitor: save needs a profile name" >&2; return 1; }
+  [[ -n $name ]] || { echo "omarchy-settings-monitor: save needs a profile name" >&2; return 1; }
   [[ -n $json ]] || json="$(cat)"
   json="$(printf '%s' "$json" | sanitize_layout)"
   json="$(printf '%s' "$json" | expand_custom_modes)"
@@ -1017,7 +1017,7 @@ cmd_save() {
   printf '%s' "$effective" | apply_specs
   printf '%s' "$effective" | write_monitors_explicit
   retire_carried_pins "$json"
-  echo "ryoku-monitor: saved profile $name"
+  echo "omarchy-settings-monitor: saved profile $name"
 }
 
 # resolve a saved layout ({monitors:[...]}) against the live outputs. $1 = live
@@ -1094,9 +1094,9 @@ cmd_load() {
   require_jq
   local name="${1:-}" file
   file="$monitors_dir/$name.json"
-  [[ -f $file ]] || { echo "ryoku-monitor: no such profile: $name" >&2; return 1; }
+  [[ -f $file ]] || { echo "omarchy-settings-monitor: no such profile: $name" >&2; return 1; }
   load_layout_file "$file"
-  echo "ryoku-monitor: loaded profile $name"
+  echo "omarchy-settings-monitor: loaded profile $name"
 }
 
 # true when the implicit applied layout still governs the connected set (absent
@@ -1127,14 +1127,14 @@ cmd_profiles() {
 
 cmd_rm() {
   local name="${1:-}"
-  [[ -n $name ]] || { echo "ryoku-monitor: rm needs a profile name" >&2; return 1; }
+  [[ -n $name ]] || { echo "omarchy-settings-monitor: rm needs a profile name" >&2; return 1; }
   rm -f "$monitors_dir/$name.json"
-  echo "ryoku-monitor: removed profile $name"
+  echo "omarchy-settings-monitor: removed profile $name"
 }
 
 usage() {
   cat <<'EOF'
-Usage: ryoku-monitor <command>
+Usage: omarchy-settings-monitor <command>
 
   autoscale   Derive each monitor's scale from its DPI, apply it live, and write
               the monitors drop-in (default ~/.config/hypr/monitors.lua).
@@ -1144,7 +1144,7 @@ Usage: ryoku-monitor <command>
   mirror [SRC] Mirror every other display onto SRC (default: the focused one).
   extend      Restore the layout captured before mirroring.
   toggle      Mirror the current layout, then restore it on the next press.
-  list        Print the connected monitors as JSON (for Ryoku Settings).
+  list        Print the connected monitors as JSON (for Omarchy Settings).
   apply JSON  Apply an explicit layout live (JSON array of monitor specs).
               Scales snap to the nearest Hyprland-valid value for each mode.
   save NAME JSON  Apply a layout and save it as a hardware-keyed profile.
@@ -1165,10 +1165,10 @@ EOF
 # already waiting exits instead of queueing: the waiting one reads the state
 # after every event before it. A holder that hangs is waited out for a minute.
 take_layout_lock() {
-  local dir="${RYOKU_MONITOR_LOCK_DIR:-${XDG_RUNTIME_DIR:-/tmp}}"
-  exec 9>>"$dir/ryoku-monitor.lock" || return 0
+  local dir="${OMARCHY_SETTINGS_MONITOR_LOCK_DIR:-${XDG_RUNTIME_DIR:-/tmp}}"
+  exec 9>>"$dir/omarchy-settings-monitor.lock" || return 0
   if [[ ${1:-} == coalesce ]]; then
-    exec 8>>"$dir/ryoku-monitor.pending" || return 0
+    exec 8>>"$dir/omarchy-settings-monitor.pending" || return 0
     flock -n 8 || exit 0
   fi
   flock -w 60 9 || true

@@ -12,10 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
-// theming.go is what ryoku-shell keeps of the old wallpaper file after Ryogami
+// theming.go is what omarchy-settings-shell keeps of the old wallpaper file after Ryogami
 // took ownership of the wallpaper (apply, the topic, transitions, depth) and the
 // dynamic wallpaper->palette pipeline: the named-theme palette worker, plus the
 // few wallpaper-adjacent helpers the surviving readers (walltone, the matugen
@@ -23,23 +23,23 @@ import (
 // Ryogami daemon now.
 
 func findHubBin() string {
-	if p, err := exec.LookPath("ryoku-hub"); err == nil {
+	if p, err := exec.LookPath("omarchy-settings-hub"); err == nil {
 		return p
 	}
 	home := os.Getenv("HOME")
 	for _, cand := range []string{
-		filepath.Join(home, ".local", "bin", "ryoku-hub"),
-		"/usr/local/bin/ryoku-hub",
-		"/usr/bin/ryoku-hub",
+		filepath.Join(home, ".local", "bin", "omarchy-settings-hub"),
+		"/usr/local/bin/omarchy-settings-hub",
+		"/usr/bin/omarchy-settings-hub",
 	} {
 		if _, err := os.Stat(cand); err == nil {
 			return cand
 		}
 	}
-	return "ryoku-hub"
+	return "omarchy-settings-hub"
 }
 
-func wallState() string { return filepath.Join(stateDir(), "ryoku-wallpaper") }
+func wallState() string { return filepath.Join(stateDir(), "omarchy-settings-wallpaper") }
 
 func isFile(p string) bool {
 	st, err := os.Stat(p)
@@ -62,9 +62,9 @@ func readState() string {
 	return strings.TrimSpace(string(b))
 }
 
-// ryowallsTune: the ryowalls per-image tune (ryoku-ryowalls.json). frameOffset
+// ryowallsTune: the ryowalls per-image tune (omarchy-settings-ryowalls.json). frameOffset
 // reads the sampled frame second for a video wallpaper from it.
-func ryowallsTune() string { return filepath.Join(stateDir(), "ryoku-ryowalls.json") }
+func ryowallsTune() string { return filepath.Join(stateDir(), "omarchy-settings-ryowalls.json") }
 
 // liveFrame: one still from the video, for matugen (and the ryowalls preview) to
 // read. Cached per clip, mtime and offset, and renamed into place. It used to be
@@ -77,7 +77,7 @@ func liveFrame(video string) string {
 		return ""
 	}
 	off := frameOffset(video)
-	dir := filepath.Join(stateDir(), "ryoku-live-frames")
+	dir := filepath.Join(stateDir(), "omarchy-settings-live-frames")
 	name := strings.TrimSuffix(filepath.Base(video), filepath.Ext(video))
 	out := filepath.Join(dir, name+"-"+strconv.FormatInt(st.ModTime().Unix(), 10)+"-"+off+".png")
 	if isFile(out) {
@@ -107,7 +107,7 @@ func liveFrame(video string) string {
 // on screen": a symlink the daemon repoints at the current clip's cached
 // still. It used to be a real file the cache prune deleted, which left every
 // glass surface over a video wallpaper reading a path that no longer exists.
-func livePosterPath() string { return filepath.Join(stateDir(), "ryoku-live-frame.png") }
+func livePosterPath() string { return filepath.Join(stateDir(), "omarchy-settings-live-frame.png") }
 
 // publishLivePoster points the stable name at frame (the current wallpaper's
 // still) atomically: a fresh link is renamed over the old one, so a reader
@@ -188,7 +188,7 @@ func (d *daemon) scheduleTheme() {
 // paintWorker: regen the palette for whatever is on screen, reload hypr
 // (config-only, monitors untouched), wake the LED worker. The wallpaper source
 // is the ryogami frame the bridge mirrors (watchRyogami schedules a pass on
-// every switch), matugenApply authors ~/.cache/ryoku/colors.json and fans the
+// every switch), matugenApply authors ~/.cache/omarchy/colors.json and fans the
 // palette into the app templates, and a fixed named theme overrides the
 // dynamic path entirely so the two never write colors.json on the same
 // trigger. Runs for the life of the daemon.
@@ -263,11 +263,11 @@ func (d *daemon) reassertPreview() {
 	if !d.wmc.Can(wm.CapLiveConfigEval) {
 		return
 	}
-	draft, ok := readLivePreview(filepath.Join(ryokuConfigDir(), ".desktop-preview.json"))
+	draft, ok := readLivePreview(filepath.Join(appConfigDir(), ".desktop-preview.json"))
 	if !ok {
 		return
 	}
-	f, err := os.CreateTemp("", "ryoku-desktop-preview-*.json")
+	f, err := os.CreateTemp("", "omarchy-settings-desktop-preview-*.json")
 	if err != nil {
 		return
 	}
@@ -315,7 +315,7 @@ func themeAppsEnabled() bool {
 	if base == "" {
 		base = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	b, err := os.ReadFile(filepath.Join(base, "ryoku", "theme.json"))
+	b, err := os.ReadFile(filepath.Join(base, "omarchy-settings", "theme.json"))
 	if err != nil {
 		return true
 	}
@@ -328,10 +328,10 @@ func themeAppsEnabled() bool {
 	return *s.ThemeApps
 }
 
-// blankGtk drops the Ryoku palette from the generated GTK stylesheets, so GTK /
+// blankGtk drops the Omarchy Settings palette from the generated GTK stylesheets, so GTK /
 // libadwaita apps fall back to their own stock colours when app theming is off.
 func blankGtk(cfgBase string) {
-	const off = "/* Ryoku: app theming is off; apps use their own colours. */\n"
+	const off = "/* Omarchy Settings: app theming is off; apps use their own colours. */\n"
 	for _, rel := range []string{"gtk-3.0/gtk.css", "gtk-4.0/gtk.css"} {
 		p := filepath.Join(cfgBase, rel)
 		_ = os.MkdirAll(filepath.Dir(p), 0o755)
@@ -340,7 +340,7 @@ func blankGtk(cfgBase string) {
 }
 
 // ledsWorker: push the new accent at the lighting devices the user put under
-// Ryoku's control. `ryoku-hub lighting accent` returns without touching anything
+// Omarchy Settings's control. `omarchy-settings-hub lighting accent` returns without touching anything
 // while lighting is off or no device is adopted, so an untouched install never
 // talks to a keyboard. Reaching hardware is slow (seconds on first use), so it
 // lives on its own coalescing worker and never touches the theme hot path. Runs

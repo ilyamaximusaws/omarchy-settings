@@ -1,10 +1,11 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui.Singletons
 
 PanelWindow {
     id: cover
@@ -20,7 +21,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
-    WlrLayershell.namespace: "ryoku-reload-cover"
+    WlrLayershell.namespace: "omarchy-settings-reload-cover"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     anchors { top: true; bottom: true; left: true; right: true }

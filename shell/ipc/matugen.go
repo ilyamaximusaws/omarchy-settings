@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // matugen.go is the dynamic colour pipeline and the sole renderer of the
@@ -28,7 +28,7 @@ import (
 // app suite. Match wallpaper off, or a fixed named theme active, leaves the
 // pipeline idle so it never fights the static palette the theme daemon owns.
 //
-// One knob store, one renderer: ~/.config/ryoku/matugen.json holds mode,
+// One knob store, one renderer: ~/.config/omarchy/matugen.json holds mode,
 // contrast, prefer, the per-app roster and the app-suite toggle. The
 // Hub appearance page writes that file; the daemon reads it and watches it, so a
 // knob save retints exactly as a wallpaper change does. There is no second knob
@@ -52,7 +52,7 @@ import (
 // plane owns colors.json and matugen fans it out.
 
 // matugenKnobs are the scheme controls, read from the one knob store
-// (~/.config/ryoku/matugen.json). The token values are matugen's own CLI
+// (~/.config/omarchy/matugen.json). The token values are matugen's own CLI
 // vocabulary, so the constructed argv passes them straight through.
 type matugenKnobs struct {
 	Mode             string          // "dark" | "light" | "smart"
@@ -62,7 +62,7 @@ type matugenKnobs struct {
 	Prefer           string          // source-colour pick, e.g. "saturation"
 	SchemeType       string          // matugen -t variant; "" resolves to the default
 	SourceColorIndex int             // 0..4, most dominant first
-	ThemeRyokuApps   bool            // theme the GTK / GUI app suite (apps.toml)
+	ThemeNativeApps   bool            // theme the GTK / GUI app suite (apps.toml)
 	Templates        map[string]bool // per-app roster, keyed by group
 }
 
@@ -73,7 +73,7 @@ var matugenPrefers = map[string]bool{
 	"less-saturation": true, "value": true, "closest-to-fallback": true,
 }
 
-// The default scheme Ryoku generates with. A variant picker (matugen.json
+// The default scheme Omarchy Settings generates with. A variant picker (matugen.json
 // schemeType) lets a user pick another; tonal-spot stays the default because the
 // desaturating variants (monochrome, neutral) pull the colour out of a wallpaper.
 // The Hub labels those as desaturating instead of hiding the choice.
@@ -96,12 +96,12 @@ func defaultMatugenKnobs() matugenKnobs {
 		Contrast:       0,
 		Prefer:         "saturation",
 		SchemeType:     matugenSchemeType,
-		ThemeRyokuApps: true,
+		ThemeNativeApps: true,
 	}
 }
 
 // readMatugenKnobs reads the scheme controls from the one knob store
-// (~/.config/ryoku/matugen.json), falling back to the shipped defaults for any
+// (~/.config/omarchy/matugen.json), falling back to the shipped defaults for any
 // that are absent so a partial file still produces a valid run.
 func readMatugenKnobs() matugenKnobs {
 	k := defaultMatugenKnobs()
@@ -117,7 +117,7 @@ func readMatugenKnobs() matugenKnobs {
 		Prefer           *string         `json:"prefer"`
 		SchemeType       *string         `json:"schemeType"`
 		SourceColorIndex *int            `json:"sourceColorIndex"`
-		ThemeRyokuApps   *bool           `json:"themeRyokuApps"`
+		ThemeNativeApps   *bool           `json:"themeNativeApps"`
 		Templates        map[string]bool `json:"templates"`
 	}
 	if json.Unmarshal(b, &doc) != nil {
@@ -144,8 +144,8 @@ func readMatugenKnobs() matugenKnobs {
 	if doc.SourceColorIndex != nil {
 		k.SourceColorIndex = *doc.SourceColorIndex
 	}
-	if doc.ThemeRyokuApps != nil {
-		k.ThemeRyokuApps = *doc.ThemeRyokuApps
+	if doc.ThemeNativeApps != nil {
+		k.ThemeNativeApps = *doc.ThemeNativeApps
 	}
 	k.Templates = doc.Templates
 	return k
@@ -405,7 +405,7 @@ func ffmpegChroma(img string) (float64, bool) {
 // theme.theme is the master; this is its shadow. Other keys in the file
 // (themeApps) are preserved.
 func syncFollowWallpaper(themeName string) {
-	path := filepath.Join(ryokuConfigDir(), "theme.json")
+	path := filepath.Join(appConfigDir(), "theme.json")
 	doc := map[string]any{}
 	if b, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(b, &doc)
@@ -430,7 +430,7 @@ func syncFollowWallpaper(themeName string) {
 // chrome all read), defaulting ON to match the shell's own Config default: a
 // fresh box with no theme.json (or a file missing the key) follows the wallpaper.
 func matchWallpaperOn() bool {
-	b, err := os.ReadFile(filepath.Join(ryokuConfigDir(), "theme.json"))
+	b, err := os.ReadFile(filepath.Join(appConfigDir(), "theme.json"))
 	if err != nil {
 		return true
 	}
@@ -449,7 +449,7 @@ func matchWallpaperOn() bool {
 // palette actually lands, unlike stock Adwaita GTK3 which hardcodes its colours.
 // theme.json is the one control-plane file the daemon reads directly.
 func gtkThemeSetting() string {
-	b, err := os.ReadFile(filepath.Join(ryokuConfigDir(), "theme.json"))
+	b, err := os.ReadFile(filepath.Join(appConfigDir(), "theme.json"))
 	if err != nil {
 		return "adw"
 	}
@@ -468,7 +468,7 @@ func gtkThemeSetting() string {
 
 // resolveGtkTheme turns the gtkTheme knob and the resolved light/dark mode into
 // the gsettings gtk-theme name the daemon sets, or "" for "system" -- where the
-// user owns gtk-theme and Ryoku never writes it. The variant must match the mode
+// user owns gtk-theme and Omarchy Settings never writes it. The variant must match the mode
 // so a light/dark flip lands on the right stylesheet (adw-gtk3 vs adw-gtk3-dark),
 // since the base carries the accent-derived rules the palette rides on.
 func resolveGtkTheme(mode string) string {
@@ -489,11 +489,11 @@ func resolveGtkTheme(mode string) string {
 	}
 }
 
-// gnomeAccentOn reports whether Ryoku tracks the palette onto GNOME's named
+// gnomeAccentOn reports whether Omarchy Settings tracks the palette onto GNOME's named
 // accent (contract C3, default true). Off leaves org.gnome.desktop.interface
 // accent-color untouched so a user's own choice stands.
 func gnomeAccentOn() bool {
-	b, err := os.ReadFile(filepath.Join(ryokuConfigDir(), "theme.json"))
+	b, err := os.ReadFile(filepath.Join(appConfigDir(), "theme.json"))
 	if err != nil {
 		return true
 	}
@@ -511,7 +511,7 @@ func gnomeAccentOn() bool {
 // theme's palette is the catalog's (themePalettes), which the daemon fans into
 // both the shell rail and the app templates so the two share one master.
 func staticThemeName() string {
-	b, err := os.ReadFile(filepath.Join(ryokuConfigDir(), "shell.json"))
+	b, err := os.ReadFile(filepath.Join(omarchyConfigDir(), "shell.json"))
 	if err != nil {
 		return ""
 	}
@@ -558,7 +558,7 @@ func matugenFollows() bool {
 // palette changes always ends on the newest one.
 func refreshFolderIcons() {
 	go func() {
-		if err := runCommand("ryoku-cmd-folders"); err != nil {
+		if err := runCommand("omarchy-settings-cmd-folders"); err != nil {
 			fmt.Fprintf(os.Stderr, "matugen: folder icons: %v\n", err)
 		}
 	}()
@@ -596,7 +596,7 @@ func (d *daemon) matugenApply(img string) error {
 	// reads the colors.json just written; a no-op unless the Material cursor is
 	// selected, and its own lock makes the post_hook's later run idempotent.
 	go func() {
-		if runCommand("ryoku-cursor-material-recolor") != nil {
+		if runCommand("omarchy-settings-cursor-material-recolor") != nil {
 			return
 		}
 		// Recolored cursor images stay cached in the running compositor's
@@ -1159,13 +1159,13 @@ func expandMatugenHome(toml string) string {
 // surface (config.toml: kitty, the window frame, btop, Qt) always themes,
 // per-app roster gated. The GTK / GUI-app suite (apps.toml) themes only when the
 // app-suite toggle is on; off blanks the GTK stylesheets so those apps fall back
-// to stock. includeNomarchy is false for fixed Ryoku schemes: Nomarchy's
-// Wallpaper theme follows wallpaper generation, not Ryoku's independent scheme
+// to stock. includeNomarchy is false for fixed Omarchy Settings schemes: Nomarchy's
+// Wallpaper theme follows wallpaper generation, not Omarchy Settings's independent scheme
 // picker.
 func matugenRenderTemplates(shell, dark, light map[string]string, mode string, k matugenKnobs, includeNomarchy bool) bool {
 	dir := matugenTemplateDir()
 	matugenEnsureDirs()
-	carrierPath := filepath.Join(matugenCacheHome(), "ryoku", "matugen-carrier.json")
+	carrierPath := filepath.Join(matugenCacheHome(), "omarchy-settings", "matugen-carrier.json")
 	if err := writeJSONFile(carrierPath, matugenCarrier(shell, dark, light, mode)); err != nil {
 		fmt.Fprintf(os.Stderr, "matugen carrier: %v\n", err)
 		return false
@@ -1188,13 +1188,13 @@ func matugenRenderTemplates(shell, dark, light map[string]string, mode string, k
 	}
 	coreRendered := matugenRenderFiltered(filepath.Join(dir, "config.toml"), carrierPath, enabled)
 	// Two switches gate the app suite and both have to agree: the appearance
-	// page's per-group roster (themeRyokuApps) and the master "Theme apps" in
+	// page's per-group roster (themeNativeApps) and the master "Theme apps" in
 	// theme.json. The Hub blanks the stylesheets when the master goes off, so
 	// honouring the roster alone here re-rendered them on the next repaint and
 	// silently undid it.
-	if k.ThemeRyokuApps && themeAppsEnabled() {
+	if k.ThemeNativeApps && themeAppsEnabled() {
 		matugenRenderFiltered(filepath.Join(dir, "apps.toml"), carrierPath, enabled)
-		matugenRenderFiltered(filepath.Join(ryokuConfigDir(), "palette-bridge", "matugen.toml"), carrierPath, enabled)
+		matugenRenderFiltered(filepath.Join(appConfigDir(), "palette-bridge", "matugen.toml"), carrierPath, enabled)
 		// matugen wrote the shared snippet target; poke each vault's symlink so
 		// Obsidian's watcher, which never sees the out-of-vault target change,
 		// reloads the new palette without a restart.
@@ -1215,7 +1215,7 @@ func matugenRenderTemplates(shell, dark, light map[string]string, mode string, k
 // Obsidian never learns the target changed. A symlink recreated atomically
 // (temp name then rename) fires IN_MOVED_* inside the vault, which the watcher
 // does see, and leaves a symlink so the doctor's snippet check stays satisfied.
-// Only a vault whose ryoku.css is already a symlink is touched; a regular file
+// Only a vault whose omarchy.css is already a symlink is touched; a regular file
 // there is the user's own and left alone. Best-effort throughout: a missing
 // registry or a link that will not recreate is skipped, never surfaced, so a
 // palette apply never fails on Obsidian's account.
@@ -1238,12 +1238,12 @@ func nudgeObsidian() {
 		if vault == "" {
 			continue
 		}
-		link := filepath.Join(vault, ".obsidian", "snippets", "ryoku.css")
+		link := filepath.Join(vault, ".obsidian", "snippets", "omarchy.css")
 		fi, err := os.Lstat(link)
 		if err != nil || fi.Mode()&os.ModeSymlink == 0 {
 			continue // no link yet (doctor not run) or a user's own file
 		}
-		tmp := link + ".ryoku-tmp"
+		tmp := link + ".omarchy-settings-tmp"
 		_ = os.Remove(tmp)
 		if os.Symlink(generated, tmp) != nil {
 			continue
@@ -1262,7 +1262,7 @@ func matugenRenderFiltered(config, carrier string, enabled func(group string) bo
 	if err != nil {
 		return false
 	}
-	active := filepath.Join(matugenCacheHome(), "ryoku", "active-"+filepath.Base(config))
+	active := filepath.Join(matugenCacheHome(), "omarchy-settings", "active-"+filepath.Base(config))
 	if err := os.WriteFile(active, []byte(expandMatugenHome(filterMatugenConfig(string(b), enabled))), 0o644); err != nil {
 		return false
 	}
@@ -1295,19 +1295,19 @@ func refreshNomarchyWallpaperTheme() {
 			}
 		}
 	}
-	if choice != "" && choice != "ryoku" {
+	if choice != "" && choice != "omarchy" {
 		return
 	}
 
 	root := os.Getenv("OMARCHY_PATH")
 	if root == "" {
-		root = filepath.Join(matugenDataHome(), "ryoku", "nomarchy")
+		root = filepath.Join(matugenDataHome(), "omarchy-settings", "nomarchy")
 	}
 	helper := filepath.Join(root, "bin", "omarchy-theme-set")
 	if info, err := os.Stat(helper); err != nil || info.IsDir() {
 		return
 	}
-	cmd := exec.Command(helper, "ryoku")
+	cmd := exec.Command(helper, "omarchy")
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "nomarchy wallpaper theme: %v\n", err)
@@ -1350,7 +1350,7 @@ func matugenReload(mode string, emitter kdePaletteSignalEmitter) {
 	applyGnomeAccent()
 	applyKdeColors(emitter)
 
-	// gtkTheme "system" (name == "") means the user owns gtk-theme, so Ryoku
+	// gtkTheme "system" (name == "") means the user owns gtk-theme, so Omarchy Settings
 	// leaves it entirely alone. Otherwise land the variant for this mode.
 	if name := resolveGtkTheme(mode); name != "" {
 		matugenNudgeGtk(name)
@@ -1424,7 +1424,7 @@ func matugenNudgeGtk(want string) {
 // applyGnomeAccent tracks the palette's primary onto GNOME's nine named accents
 // (org.gnome.desktop.interface accent-color), so Flatpaks and apps that read the
 // setting rather than our CSS follow the wallpaper. The primary comes from the
-// palette the pipeline just authored (~/.cache/ryoku/colors.json, the one file
+// palette the pipeline just authored (~/.cache/omarchy/colors.json, the one file
 // every colours reader shares); an unreadable palette or a non-hex primary skips
 // the write rather than guessing. Gated off (gnomeAccent false) leaves the
 // user's own accent alone.
@@ -1456,7 +1456,7 @@ func kdeglobalsPath() string {
 
 // matugenKdeColorsPath is the rendered colour groups waiting to be merged.
 func matugenKdeColorsPath() string {
-	return filepath.Join(matugenCacheHome(), "ryoku", "kdeglobals-colors.conf")
+	return filepath.Join(matugenCacheHome(), "omarchy-settings", "kdeglobals-colors.conf")
 }
 
 // kdeOwnedGroup reports whether a kdeglobals group is one the palette replaces.
@@ -1509,7 +1509,7 @@ func applyKdeColors(emitter kdePaletteSignalEmitter) {
 		if group.name == "General" {
 			rows := group.rows[:0]
 			for _, row := range group.rows {
-				if row[0] == "ColorScheme" && row[1] == "Ryoku" {
+				if row[0] == "ColorScheme" && row[1] == "Omarchy Settings" {
 					continue
 				}
 				rows = append(rows, row)
@@ -1887,20 +1887,20 @@ func matugenTemplateDir() string { return filepath.Join(matugenConfigHome(), "ma
 // matugenKnobsPath is the one knob store the Hub appearance page and the daemon
 // share.
 func matugenKnobsPath() string {
-	return filepath.Join(ryokuConfigDir(), "matugen.json")
+	return filepath.Join(appConfigDir(), "matugen.json")
 }
 
 // matugenColorsPath is the shell palette every Quickshell singleton watches. It
-// lives under the ryoku cache dir; a single reader convention serves the matugen
+// lives under the omarchy cache dir; a single reader convention serves the matugen
 // palette source the shell singletons watch.
 func matugenColorsPath() string {
-	return filepath.Join(matugenCacheHome(), "ryoku", "colors.json")
+	return filepath.Join(matugenCacheHome(), "omarchy-settings", "colors.json")
 }
 
 // matugenTonesPath is the tonal-ramp file beside it, for the surfaces that must
 // choose a tone rather than consume one. Absent under a fixed named theme.
 func matugenTonesPath() string {
-	return filepath.Join(matugenCacheHome(), "ryoku", "tones.json")
+	return filepath.Join(matugenCacheHome(), "omarchy-settings", "tones.json")
 }
 
 // matugenEnsureDirs pre-creates the template output directories so matugen's own
@@ -1911,7 +1911,7 @@ func matugenEnsureDirs() {
 	data := matugenDataHome()
 	home := os.Getenv("HOME")
 	for _, d := range []string{
-		filepath.Join(cache, "ryoku"),
+		filepath.Join(cache, "omarchy-settings"),
 		filepath.Join(cache, "matugen"),
 		filepath.Join(cfg, "kitty"),
 		filepath.Join(cfg, "btop", "themes"),

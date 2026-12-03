@@ -3,15 +3,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import ".."
 import "../schema/PluginsPage.js" as Schema
 import "../Singletons"
 
 // Plugins: every Hyprland compositor plugin on this machine in one place. One
 // tab per plugin; above its settings sits a status card from
-// `ryoku-hub desktop plugins list`: where the copy came from, its version, whether
+// `omarchy-settings-hub desktop plugins list`: where the copy came from, its version, whether
 // it matches the running Hyprland (a plugin is ABI-locked to the exact
 // compositor build, so an Arch bump can leave a copy that no longer loads), and
 // the actions that fix it: Rebuild here from upstream, Docs, Remove. "Add from
@@ -149,8 +149,8 @@ Item {
         pg.log = [];
         pg.notice = "";
         actProc.command = id === "all"
-            ? ["ryoku-hub", "desktop", "plugins", "rebuild", "--stale"]
-            : ["ryoku-hub", "desktop", "plugins", "rebuild", id];
+            ? ["omarchy-settings-hub", "desktop", "plugins", "rebuild", "--stale"]
+            : ["omarchy-settings-hub", "desktop", "plugins", "rebuild", id];
         actProc.running = true;
     }
     function inspect() {
@@ -161,7 +161,7 @@ Item {
         pg.notice = "";
         pg.inspected = null;
         pg.picked = ({});
-        actProc.command = ["ryoku-hub", "desktop", "plugins", "add", "--inspect", url];
+        actProc.command = ["omarchy-settings-hub", "desktop", "plugins", "add", "--inspect", url];
         actProc.running = true;
     }
     function addPicked() {
@@ -171,7 +171,7 @@ Item {
         pg.busy = "add";
         pg.log = [];
         pg.notice = "";
-        actProc.command = ["ryoku-hub", "desktop", "plugins", "add", pg.inspected.repo].concat(ids);
+        actProc.command = ["omarchy-settings-hub", "desktop", "plugins", "add", pg.inspected.repo].concat(ids);
         actProc.running = true;
     }
     function remove(id) {
@@ -179,7 +179,7 @@ Item {
         pg.busy = "remove:" + id;
         pg.log = [];
         pg.notice = "";
-        actProc.command = ["ryoku-hub", "desktop", "plugins", "remove", id];
+        actProc.command = ["omarchy-settings-hub", "desktop", "plugins", "remove", id];
         actProc.running = true;
     }
     function openDocs(url) { if (url) Spawn.runApp(["xdg-open", url], { label: "browser" }); }
@@ -229,7 +229,7 @@ Item {
 
     Process {
         id: listProc
-        command: ["ryoku-hub", "desktop", "plugins", "list"]
+        command: ["omarchy-settings-hub", "desktop", "plugins", "list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -569,7 +569,7 @@ Item {
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: offer.modelData.bundled ? I18n.tr("bundled with Ryoku") : (offer.modelData.installed ? I18n.tr("installed") : (offer.modelData.desc || ""))
+                                        text: offer.modelData.bundled ? I18n.tr("bundled with OmarchySettings") : (offer.modelData.installed ? I18n.tr("installed") : (offer.modelData.desc || ""))
                                         color: Tokens.inkMuted; font.family: Tokens.ui; font.pixelSize: Tokens.fSmall
                                         elide: Text.ElideRight
                                     }

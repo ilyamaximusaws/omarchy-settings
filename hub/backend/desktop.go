@@ -11,10 +11,10 @@ import (
 	"sync"
 	"syscall"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
-// ryoku-hub desktop owns settings that describe the desktop as a whole. The
+// omarchy-settings-hub desktop owns settings that describe the desktop as a whole. The
 // neutral window-manager store is one part; toolkit appearance shared by every
 // compositor is another.
 //
@@ -30,7 +30,7 @@ import (
 //	desktop variants <layout>           list keyboard variants
 //	desktop plugins <verb>              compositor plugin subsystem
 
-func desktopStorePath() string { return filepath.Join(ryokuConfigDir(), "desktop.json") }
+func desktopStorePath() string { return filepath.Join(appConfigDir(), "desktop.json") }
 
 // hyprConfigDir is the compositor config tree the import layerer still writes a
 // user.lua block into; the generated config is the provider's.
@@ -153,8 +153,8 @@ func runDesktop(args []string) error {
 			return printJSON(map[string]string{"scheme": currentScheme()})
 		}
 		return applyScheme(args[1])
-	case "ryoku-theme":
-		return applyRyokuTheme()
+	case "omarchy-settings-theme":
+		return applySignatureTheme()
 	case "theme-apps":
 		if len(args) < 2 {
 			return printJSON(map[string]bool{"themeApps": currentThemeApps()})
@@ -276,7 +276,7 @@ func saveDesktop(raw string) error {
 		// showing the packaged fallback until the next palette change. The
 		// full build rasterises eleven sizes, so it runs off the save path.
 		if after == wm.CursorThemeMaterial && before != after {
-			go func() { _ = exec.Command("ryoku-cursor-material-recolor", "--force", "--full").Run() }()
+			go func() { _ = exec.Command("omarchy-settings-cursor-material-recolor", "--force", "--full").Run() }()
 		}
 		return nil
 	})
@@ -292,7 +292,7 @@ func previewDesktop(raw string) error {
 	if m == nil {
 		return fmt.Errorf("desktop settings must be a JSON object")
 	}
-	f, err := os.CreateTemp("", "ryoku-desktop-preview-*.json")
+	f, err := os.CreateTemp("", "omarchy-settings-desktop-preview-*.json")
 	if err != nil {
 		return err
 	}
@@ -313,7 +313,7 @@ func previewDesktop(raw string) error {
 	// reload drops the marker and reverts to disk -- an unsaved quit still
 	// means unsaved.
 	b, _ := json.Marshal(map[string]any{"pid": os.Getppid(), "draft": m})
-	_ = os.MkdirAll(ryokuConfigDir(), 0o755)
+	_ = os.MkdirAll(appConfigDir(), 0o755)
 	_ = os.WriteFile(desktopPreviewPath(), b, 0o600)
 	return nil
 }
@@ -323,7 +323,7 @@ func previewDesktop(raw string) error {
 // config, so a config-only reload re-reads disk and silently drops it. The
 // daemon re-asserts the draft after every such reload while the Hub that owns
 // it is alive.
-func desktopPreviewPath() string { return filepath.Join(ryokuConfigDir(), ".desktop-preview.json") }
+func desktopPreviewPath() string { return filepath.Join(appConfigDir(), ".desktop-preview.json") }
 
 // restoreDesktop reverts the live session to the saved config: a reload resets
 // every keyword, and the cursor is re-asserted since it is imperative state a
@@ -593,8 +593,8 @@ func setHyprSections(sections map[string]any) error {
 // withDesktopLock serializes read-modify-write of desktop.json against the GUI
 // save, so a concurrent write cannot drop the other's change.
 func withDesktopLock(fn func() error) error {
-	_ = os.MkdirAll(ryokuConfigDir(), 0o755)
-	f, err := os.OpenFile(filepath.Join(ryokuConfigDir(), ".desktop.lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	_ = os.MkdirAll(appConfigDir(), 0o755)
+	f, err := os.OpenFile(filepath.Join(appConfigDir(), ".desktop.lock"), os.O_CREATE|os.O_RDWR, 0o644)
 	if err != nil {
 		return fn()
 	}
@@ -644,21 +644,21 @@ func atomicWrite(path string, b []byte, mode os.FileMode) error {
 // anim-preset: the active animation personality. A plain file the animation
 // module reads at load; set writes it and reloads.
 var animPresets = map[string]bool{
-	"ryoku": true, "dusky": true, "bounce": true, "fade": true, "fast": true,
+	"omarchy": true, "dusky": true, "bounce": true, "fade": true, "fast": true,
 	"mechanical": true, "minimal": true, "rage": true, "slowmotion": true,
 	"air": true, "hallucination": true, "exaggerated": true, "disable": true,
 }
 
-func animPresetPath() string { return filepath.Join(ryokuConfigDir(), "anim-preset") }
+func animPresetPath() string { return filepath.Join(appConfigDir(), "anim-preset") }
 
 func currentAnimPreset() string {
 	b, err := os.ReadFile(animPresetPath())
 	if err != nil {
-		return "ryoku"
+		return "omarchy"
 	}
 	name := strings.TrimSpace(string(b))
 	if !animPresets[name] {
-		return "ryoku"
+		return "omarchy"
 	}
 	return name
 }

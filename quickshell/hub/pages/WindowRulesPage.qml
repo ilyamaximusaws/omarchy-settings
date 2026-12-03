@@ -2,12 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 
 // Window Rules (DESIGN.md section 11, ADVANCED). Custom Hyprland window rules
-// layered over the ones Ryoku ships: each entry matches a window by class
+// layered over the ones OmarchySettings ships: each entry matches a window by class
 // and/or title and applies ONE action, a few of which carry a typed value.
 // This is not a settings sheet -- windowRules is an array of rule records, so
 // it is a bespoke list editor: a section head, a scrolling column of rule

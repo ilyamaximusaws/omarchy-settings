@@ -6,8 +6,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "../Singletons"
 import "../Combos.js" as Combos
 
@@ -26,13 +26,13 @@ import "../Combos.js" as Combos
 //     lose nothing. grpIds carries grp:caps_toggle deliberately (so it is
 //     stripped from Extra options) while the Switch seg never offers it: that
 //     asymmetry is load-bearing and reproduced here on purpose.
-//   * Apply system-wide is an out-of-band, privileged `ryoku-host keymap apply`
+//   * Apply system-wide is an out-of-band, privileged `omarchy-settings-host keymap apply`
 //     covering the login screen, the TTYs and the disk passphrase prompt; it
 //     has no draft, no revert, no dirty state, and is gated on the keyboard
 //     keys already being saved.
 //
 // The MOUSE tab is not schema: it drives the shell daemon's evdev remapper
-// (ryoku/shell/ipc/mousemap.go), which is compositor-neutral by construction.
+// (omarchy/shell/ipc/mousemap.go), which is compositor-neutral by construction.
 // It pairs a mouse's pointer and MMO side-grid interfaces, replays a grabbed
 // interface through a uinput clone, and substitutes chords, buttons or timed
 // sequences. State lives in mousemap.json, not the desktop store, and the page
@@ -59,7 +59,7 @@ Item {
     Process {
         id: cursorEnum
         running: false
-        command: ["ryoku-hub", "desktop", "cursors"]
+        command: ["omarchy-settings-hub", "desktop", "cursors"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -82,7 +82,7 @@ Item {
     Process {
         id: touchpadStatus
         running: false
-        command: ["ryoku", "wm", "act", "input.touchpad", "status"]
+        command: ["omarchy", "wm", "act", "input.touchpad", "status"]
         stdout: StdioCollector {
             onStreamFinished: pg.touchpadOn = String(this.text).trim() !== "off"
         }
@@ -93,7 +93,7 @@ Item {
         onExited: touchpadStatus.running = true
     }
     function setTouchpad(on) {
-        touchpadSet.command = ["ryoku", "wm", "act", "input.touchpad", on ? "on" : "off"];
+        touchpadSet.command = ["omarchy", "wm", "act", "input.touchpad", on ? "on" : "off"];
         touchpadSet.running = false;
         touchpadSet.running = true;
     }
@@ -115,7 +115,7 @@ Item {
     // control line per call; the daemon owns mousemap.json and the grabs, so
     // the page never touches a file. Same socket grammar the Recording page
     // uses for the keypress overlay.
-    readonly property string shellSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ryoku-shell.sock"
+    readonly property string shellSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omarchy-settings-shell.sock"
     property var mouseDevices: []
     property var mouseMaps: ({})
     property bool mouseDaemonSeen: false
@@ -657,7 +657,7 @@ Item {
 
     Process {
         id: layoutsProc
-        command: ["ryoku-hub", "desktop", "layouts"]
+        command: ["omarchy-settings-hub", "desktop", "layouts"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -690,7 +690,7 @@ Item {
     Process {
         id: variantsProc
         property string forLayout: ""
-        command: ["ryoku-hub", "desktop", "variants", forLayout]
+        command: ["omarchy-settings-hub", "desktop", "variants", forLayout]
         stdout: StdioCollector {
             onStreamFinished: pg.variantOptions = pg.variantList(this.text)
         }
@@ -698,7 +698,7 @@ Item {
     Process {
         id: secondVariantsProc
         property string forLayout: ""
-        command: ["ryoku-hub", "desktop", "variants", forLayout]
+        command: ["omarchy-settings-hub", "desktop", "variants", forLayout]
         stdout: StdioCollector {
             onStreamFinished: pg.secondVariantOptions = pg.variantList(this.text)
         }
@@ -745,7 +745,7 @@ Item {
     // edition's initramfs so the disk unlock prompt follows it too.
     Process {
         id: sysApplyProc
-        command: ["ryoku-host", "keymap", "apply", pg.applyLayoutArg(), pg.applyVariantArg(), pg.applyOptionsArg()]
+        command: ["omarchy-settings-host", "keymap", "apply", pg.applyLayoutArg(), pg.applyVariantArg(), pg.applyOptionsArg()]
         onExited: (code, status) => {
             pg.sysApplyState = code === 0 ? "ok" : "err";
             sysApplyClear.restart();
@@ -2053,7 +2053,7 @@ Item {
                     label: I18n.tr("Extra buttons")
                     desc: pg.mouseDaemonSeen
                         ? I18n.tr("No mouse is connected. A laptop's own pad is never a mouse, so it stays out of this page.")
-                        : I18n.tr("The shell daemon is not answering; ryoku doctor can repair the session.")
+                        : I18n.tr("The shell daemon is not answering; omarchy doctor can repair the session.")
                     changed: false
                 }
                 SettingRow {

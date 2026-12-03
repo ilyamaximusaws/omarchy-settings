@@ -14,14 +14,14 @@ echo "==> Removing Quickshell UI and control library..."
 rm -rf "$QS_DIR/hub" "$QS_DIR/reload-cover" "$SHARE_DIR"
 
 echo "==> Removing binaries and CLI helpers..."
-for b in omarchy-settings omarchy-control-ctl omarchy-plugins-ctl omarchy-theme-generate omarchy-wallpapers-online omarchy-settings-test omagen ryoku-hub ryoku-wm-hyprland ryoku-shell ryoku-app ryoku-bluetooth-power ryoku-bt-audio ryoku-gpu ryoku-gpu-detect ryoku-gpu-mux ryoku-monitor ryoku-power ryoku-profile-stats ryoku-reload-cover ryoku-sysinfo ryoku-terminal; do
+for b in omarchy-settings omarchy-control-ctl omarchy-plugins-ctl omarchy-theme-generate omarchy-wallpapers-online omarchy-settings-test omagen omarchy-settings-hub omarchy-settings-wm-hyprland omarchy-settings-shell omarchy-settings-app omarchy-settings-bluetooth-power omarchy-settings-bt-audio omarchy-settings-gpu omarchy-settings-gpu-detect omarchy-settings-gpu-mux omarchy-settings-monitor omarchy-settings-power omarchy-settings-profile-stats omarchy-settings-reload-cover omarchy-settings-sysinfo omarchy-settings-terminal; do
   rm -f "$BIN_DIR/$b"
 done
 
 echo "==> Removing hooks and desktop entry..."
-rm -f "$HOOKS_DIR/theme-set.d/20-ryoku-sync" \
+rm -f "$HOOKS_DIR/theme-set.d/20-omarchy-settings-sync" \
       "$HOOKS_DIR/font-set.d/20-omarchy-settings-sync" \
       "$HOOKS_DIR/post-update.d/20-omarchy-settings-sync" \
-      "$APPS_DIR/ryoku-hub.desktop"
+      "$APPS_DIR/omarchy-settings-hub.desktop"
 
 echo "✓ Omarchy Settings uninstalled."

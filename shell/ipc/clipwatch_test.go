@@ -151,7 +151,7 @@ func TestClipWatcherStopsWithoutDataControl(t *testing.T) {
 }
 
 func TestIsLegacyClipWatcherCmdline(t *testing.T) {
-	const self = "/home/u/.local/bin/ryoku-shell"
+	const self = "/home/u/.local/bin/omarchy-settings-shell"
 	cases := []struct {
 		name string
 		argv []string

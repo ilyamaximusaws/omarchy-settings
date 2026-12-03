@@ -12,13 +12,13 @@ import (
 // overviewBackdropNamespace is the layer-shell namespace the shell maps its
 // blurred overview-wallpaper surface under. The provider and the shell agree on
 // this exact string: the shell names the surface, this rule routes it.
-const overviewBackdropNamespace = "ryoku-overview-backdrop"
+const overviewBackdropNamespace = "omarchy-settings-overview-backdrop"
 
 // writeLayerRules lifts the shell's overview-backdrop surface into niri's
 // backdrop, then emits each user layer rule. The backdrop rule is always first
 // and always emitted: it matches nothing until the shell maps that surface (only
 // when the overviewBackdrop capability is live and the user turned it on), and a
-// rule that matches nothing is inert. Ryoku keeps its wallpaper on a separate
+// rule that matches nothing is inert. Omarchy Settings keeps its wallpaper on a separate
 // opaque surface that already paints every workspace, so unlike a shell whose
 // wallpaper IS the backdrop this needs no transparent workspace background to be
 // seen.
@@ -78,7 +78,7 @@ func writeWindowRules(b *strings.Builder, a Appearance, settingsWindow SettingsW
 	}
 	writeOpacityRules(b, a)
 	if props := settingsWindowRuleProps(settingsWindow); len(props) > 0 {
-		writeRuleBlock(b, "", "^Ryoku Settings$", props)
+		writeRuleBlock(b, "", "^Omarchy Settings$", props)
 	}
 	for _, r := range builtinWindowRules {
 		writeRuleBlock(b, r.class, r.title, r.props)
@@ -96,7 +96,7 @@ func writeWindowRules(b *strings.Builder, a Appearance, settingsWindow SettingsW
 }
 
 // builtinWindowRules are the desktop's own windows, matched by the app-id or
-// title each carries, floated at their designed size the way ryoku/hyprland/
+// title each carries, floated at their designed size the way omarchy/hyprland/
 // modules/window_rules.lua floats them. They go out before the user's rules, so
 // a user rule on the same match wins (niri takes the last match).
 type builtinRule struct {
@@ -120,9 +120,9 @@ func settingsWindowRuleProps(v SettingsWindow) []string {
 var builtinWindowRules = []builtinRule{
 	// Floating windows open centred. Their own screen-fit maximums clamp these
 	// designed sizes before niri places them on smaller outputs.
-	{class: "", title: "^Welcome to Ryoku$", props: []string{"open-floating true", "default-column-width { fixed 1180; }", "default-window-height { fixed 760; }"}},
+	{class: "", title: "^Welcome to Omarchy Settings$", props: []string{"open-floating true", "default-column-width { fixed 1180; }", "default-window-height { fixed 760; }"}},
 	{class: "", title: "^Rashin$", props: []string{"open-floating true", "default-column-width { fixed 1280; }", "default-window-height { fixed 820; }"}},
-	{class: "", title: "^ryoku-phone-.*$", props: []string{"open-floating true", "default-column-width { fixed 520; }", "default-window-height { fixed 860; }"}},
+	{class: "", title: "^omarchy-settings-phone-.*$", props: []string{"open-floating true", "default-column-width { fixed 520; }", "default-window-height { fixed 860; }"}},
 	// ryoport's GUI console clients (RDP, VNC): FreeRDP is asked to carry the
 	// class below via /wm-class, and xwayland-satellite folds the X11 class
 	// into the Wayland app-id, so the patterns match anywhere. Serial and

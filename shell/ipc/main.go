@@ -1,7 +1,7 @@
-// ryoku-shell = single control plane for the Ryoku desktop shell. as
-// `ryoku-shell daemon` it supervises the Quickshell components, brings up the
+// omarchy-settings-shell = single control plane for the Omarchy Settings desktop shell. as
+// `omarchy-settings-shell daemon` it supervises the Quickshell components, brings up the
 // clipboard and wallpaper helpers, and owns one Unix socket. as
-// `ryoku-shell <command>` it forwards that command to the daemon over the
+// `omarchy-settings-shell <command>` it forwards that command to the daemon over the
 // socket; Hyprland keybinds use this client form.
 package main
 
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const sockName = "ryoku-shell.sock"
+const sockName = "omarchy-settings-shell.sock"
 
 func sockPath() string {
 	dir := os.Getenv("XDG_RUNTIME_DIR")
@@ -37,7 +37,7 @@ func main() {
 	}
 	if args[0] == "daemon" {
 		if err := runDaemon(); err != nil {
-			fmt.Fprintln(os.Stderr, "ryoku-shell:", err)
+			fmt.Fprintln(os.Stderr, "omarchy-settings-shell:", err)
 			os.Exit(1)
 		}
 		return
@@ -51,7 +51,7 @@ func main() {
 	}
 	if args[0] == "theme" && len(args) == 2 && args[1] == "sync" {
 		// Fast local palette sync from Omarchy's active colors.toml without
-		// spawning a background ryoku-shell daemon if Settings is closed.
+		// spawning a background omarchy-settings-shell daemon if Settings is closed.
 		_ = applyOmarchyColorsOnly("")
 		if c, err := net.DialTimeout("unix", sockPath(), 150*time.Millisecond); err == nil {
 			_ = c.SetDeadline(time.Now().Add(2 * time.Second))
@@ -67,7 +67,7 @@ func main() {
 		// ryowalls live preview. Runs standalone -- no daemon round trip -- so the
 		// same generator serves apply and preview from one binary.
 		if err := matugenPreview(args[1]); err != nil {
-			fmt.Fprintln(os.Stderr, "ryoku-shell:", err)
+			fmt.Fprintln(os.Stderr, "omarchy-settings-shell:", err)
 			os.Exit(1)
 		}
 		return
@@ -91,7 +91,7 @@ func main() {
 		os.Exit(runBrowserHost())
 	}
 	if err := sendCommand(strings.Join(args, " ")); err != nil {
-		fmt.Fprintln(os.Stderr, "ryoku-shell:", err)
+		fmt.Fprintln(os.Stderr, "omarchy-settings-shell:", err)
 		os.Exit(1)
 	}
 }
@@ -110,7 +110,7 @@ func sendCommand(line string) error {
 			conn, err = net.DialTimeout("unix", sockPath(), 2*time.Second)
 		}
 		if err != nil {
-			return fmt.Errorf("daemon not reachable at %s (is `ryoku-shell daemon` running?)", sockPath())
+			return fmt.Errorf("daemon not reachable at %s (is `omarchy-settings-shell daemon` running?)", sockPath())
 		}
 	}
 	defer conn.Close()
@@ -139,18 +139,18 @@ func sendCommand(line string) error {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "usage:")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell daemon")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell <launcher|clipboard|settings|cheatsheet|tools>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell overview")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell plugin <id>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell <visualizer|visualizer-overlay>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell lock")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell suspend")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell theme [<scheme>|catalog]")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell gtk apply <light|dark>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell voice")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell bar <list|catalog|move|show|hide|set|position|form|defaults|settings>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell powerprofiles <state|set PROFILE>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell dock <show|hide|edge|autohide|pin|unpin|list>")
-	fmt.Fprintln(os.Stderr, "  ryoku-shell <reload|status|ping|quit>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell daemon")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell <launcher|clipboard|settings|cheatsheet|tools>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell overview")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell plugin <id>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell <visualizer|visualizer-overlay>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell lock")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell suspend")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell theme [<scheme>|catalog]")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell gtk apply <light|dark>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell voice")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell bar <list|catalog|move|show|hide|set|position|form|defaults|settings>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell powerprofiles <state|set PROFILE>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell dock <show|hide|edge|autohide|pin|unpin|list>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-shell <reload|status|ping|quit>")
 }

@@ -112,9 +112,9 @@ func (d *daemon) startLockRecovery() {
 				}
 				launched, err := d.lockRecovery.step(lockProofValid())
 				if err != nil {
-					log.Printf("ryoku-shell: relaunch qylock while session lock is held: %v", err)
+					log.Printf("omarchy-settings-shell: relaunch qylock while session lock is held: %v", err)
 				} else if launched {
-					log.Printf("ryoku-shell: qylock proof disappeared while session lock is held; relaunching")
+					log.Printf("omarchy-settings-shell: qylock proof disappeared while session lock is held; relaunching")
 				}
 			}
 		}

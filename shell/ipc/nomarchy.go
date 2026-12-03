@@ -8,16 +8,16 @@ import (
 	"path/filepath"
 )
 
-var nomarchySystemSource = "/usr/share/ryoku/nomarchy"
+var nomarchySystemSource = "/usr/share/omarchy/nomarchy"
 
 func nomarchyPath() string {
-	return filepath.Join(dataHome(), "ryoku", "nomarchy")
+	return filepath.Join(dataHome(), "omarchy-settings", "nomarchy")
 }
 
 func nomarchySource() (string, error) {
 	candidates := []string{
-		os.Getenv("RYOKU_NOMARCHY_SOURCE"),
-		filepath.Join(dataHome(), "ryoku", "nomarchy-package"),
+		os.Getenv("OMARCHY_SETTINGS_NOMARCHY_SOURCE"),
+		filepath.Join(dataHome(), "omarchy-settings", "nomarchy-package"),
 		nomarchySystemSource,
 	}
 	for _, root := range candidates {
@@ -63,7 +63,7 @@ func setNomarchyActive(active bool) error {
 		if active {
 			return err
 		}
-		log.Printf("ryoku-shell: Nomarchy deactivation: %v", err)
+		log.Printf("omarchy-settings-shell: Nomarchy deactivation: %v", err)
 	}
 	return nil
 }

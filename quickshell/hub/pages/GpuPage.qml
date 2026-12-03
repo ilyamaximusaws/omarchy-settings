@@ -5,18 +5,19 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
+import "../Singletons"
 import "../schema/GpuPage.js" as GpuSchema
 
 // The Machine page. Real hardware, not the shared config store, so it is
-// full-bleed and draws its own head. Backed by `ryoku-hub gpu` (render mode,
-// per-session GPU tuning, passthrough) and `ryoku-hub cpu` (persistent CPU
+// full-bleed and draws its own head. Backed by `omarchy-settings-hub gpu` (render mode,
+// per-session GPU tuning, passthrough) and `omarchy-settings-hub cpu` (persistent CPU
 // power-profile definitions + battery), each capability-gated so a knob appears
 // only where the machine exposes it.
 //
 // GPU tuning is per session: runtime sysfs / nvidia-smi state, gone on reboot.
-// CPU profiles persist to power.json and ryoku-power re-applies them after
+// CPU profiles persist to power.json and omarchy-settings-power re-applies them after
 // power-profiles-daemon switches; boost and PPT/TDP are omitted because the
 // firmware governs them on this hardware.
 Item {
@@ -55,7 +56,7 @@ Item {
     property bool namingPreset: false
     property string tuneError: ""
 
-    // cpu power-profile programmer + battery, fronted by `ryoku-hub cpu` and
+    // cpu power-profile programmer + battery, fronted by `omarchy-settings-hub cpu` and
     // the host power seam. Empty when the backend or machine offers nothing, so
     // the sections hide rather than render an empty frame.
     property var cpu: []
@@ -94,7 +95,7 @@ Item {
     readonly property var advTune: (pg.tune || []).filter(t => t.risk === "advanced")
     readonly property var cpuTune: (pg.cpu || []).filter(t => t.gpu === "cpu")
     readonly property var batteryTune: (pg.cpu || []).filter(t => t.gpu === "battery")
-    // idle policy, also fronted by `ryoku-hub cpu`: two toggles plus per-stage
+    // idle policy, also fronted by `omarchy-settings-hub cpu`: two toggles plus per-stage
     // minute steppers split into battery and AC. Neutral across compositors.
     readonly property var idleTune: (pg.cpu || []).filter(t => t.gpu === "idle")
     readonly property var idleGeneral: pg.idleTune.filter(t => t.id === "enabled" || t.id === "onDesktops")
@@ -167,7 +168,7 @@ Item {
         presetProc.running = true;
     }
     function reloadCpu() {
-        cpuCapsProc.command = ["ryoku-hub", "cpu", "caps", pg.cpuProfile];
+        cpuCapsProc.command = ["omarchy-settings-hub", "cpu", "caps", pg.cpuProfile];
         cpuCapsProc.running = true;
     }
     function editProfile(name) {
@@ -176,7 +177,7 @@ Item {
     }
     function cpuSet(scope, id, value) {
         pg.cpuError = "";
-        cpuSetProc.command = ["ryoku-hub", "cpu", "set", scope, id, "" + value];
+        cpuSetProc.command = ["omarchy-settings-hub", "cpu", "set", scope, id, "" + value];
         cpuSetProc.running = true;
     }
     function act(cmd) {
@@ -188,56 +189,56 @@ Item {
         if (m === "performance" && !pg.performanceAvailable)
             return;
         pg.modeWarn = "";
-        modeSetProc.command = ["ryoku-hub", "gpu", "mode", "set", m];
+        modeSetProc.command = ["omarchy-settings-hub", "gpu", "mode", "set", m];
         modeSetProc.running = true;
     }
     function setMux(m) {
         pg.muxError = "";
-        muxSetProc.command = ["ryoku-hub", "gpu", "mux", "set", m];
+        muxSetProc.command = ["omarchy-settings-hub", "gpu", "mux", "set", m];
         muxSetProc.running = true;
     }
     function cpuSwitch(name) {
         pg.cpuError = "";
-        cpuSwitchProc.command = ["ryoku-hub", "cpu", "switch", name];
+        cpuSwitchProc.command = ["omarchy-settings-hub", "cpu", "switch", name];
         cpuSwitchProc.running = true;
     }
     function tuneSet(gpu, id, value) {
         pg.tuneError = "";
-        tuneSetProc.command = ["ryoku-hub", "gpu", "tune", "set", gpu, id, "" + value];
+        tuneSetProc.command = ["omarchy-settings-hub", "gpu", "tune", "set", gpu, id, "" + value];
         tuneSetProc.running = true;
     }
     function tuneReset() {
         pg.tuneError = "";
-        tuneSetProc.command = ["ryoku-hub", "gpu", "tune", "reset"];
+        tuneSetProc.command = ["omarchy-settings-hub", "gpu", "tune", "reset"];
         tuneSetProc.running = true;
     }
     function applyPreset(name) {
         pg.tuneError = "";
-        tuneSetProc.command = ["ryoku-hub", "gpu", "tune", "preset", "apply", name];
+        tuneSetProc.command = ["omarchy-settings-hub", "gpu", "tune", "preset", "apply", name];
         tuneSetProc.running = true;
     }
     function savePreset(name) {
         if (name.trim() === "")
             return;
         pg.namingPreset = false;
-        presetSaveProc.command = ["ryoku-hub", "gpu", "tune", "preset", "save", name.trim()];
+        presetSaveProc.command = ["omarchy-settings-hub", "gpu", "tune", "preset", "save", name.trim()];
         presetSaveProc.running = true;
     }
     function deletePreset(name) {
-        presetSaveProc.command = ["ryoku-hub", "gpu", "tune", "preset", "delete", name];
+        presetSaveProc.command = ["omarchy-settings-hub", "gpu", "tune", "preset", "delete", name];
         presetSaveProc.running = true;
     }
     function reviewEnable() {
         if (!pg.ptPackagesLoaded || !pg.ptPackagesAvailable)
             return;
-        planProc.command = ["ryoku-hub", "gpu", "apply", "enable", "--dry-run"];
+        planProc.command = ["omarchy-settings-hub", "gpu", "apply", "enable", "--dry-run"];
         planProc.running = true;
     }
     function enableInTerminal() {
         if (!pg.ptPackagesLoaded || !pg.ptPackagesAvailable)
             return;
-        Spawn.runApp(["kitty", "--class", "ryoku-gpu", "-e", "sh", "-c",
-            "ryoku-hub gpu apply enable; echo; read -n1 -rsp 'Done. Press any key to close…'; echo"], { label: "kitty" });
+        Spawn.runApp(["kitty", "--class", "omarchy-settings-gpu", "-e", "sh", "-c",
+            "omarchy-settings-hub gpu apply enable; echo; read -n1 -rsp 'Done. Press any key to close…'; echo"], { label: "kitty" });
         pg.planning = false;
         pg.planText = "";
         pg.enabling = true;
@@ -259,7 +260,7 @@ Item {
     // ── backends ─────────────────────────────────────────────────────────────
     Process {
         id: capsProc
-        command: ["ryoku-hub", "gpu", "caps"]
+        command: ["omarchy-settings-hub", "gpu", "caps"]
         stdout: StdioCollector { id: capsOut }
         stderr: StdioCollector { id: capsErr }
         onExited: (code) => {
@@ -272,12 +273,12 @@ Item {
                     console.log("gpu: caps parse failed: " + e);
                 }
             }
-            pg.capsError = capsErr.text.trim() || ("ryoku-hub gpu caps exited " + code);
+            pg.capsError = capsErr.text.trim() || ("omarchy-settings-hub gpu caps exited " + code);
         }
     }
     Process {
         id: ptPackagesProc
-        command: ["ryoku-hub", "gpu", "apply", "availability"]
+        command: ["omarchy-settings-hub", "gpu", "apply", "availability"]
         stdout: StdioCollector { id: ptPackagesOut }
         onExited: (code) => {
             pg.ptPackagesLoaded = true;
@@ -296,7 +297,7 @@ Item {
     }
     Process {
         id: modeProc
-        command: ["ryoku-hub", "gpu", "mode", "get"]
+        command: ["omarchy-settings-hub", "gpu", "mode", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -315,7 +316,7 @@ Item {
     }
     Process {
         id: tuneProc
-        command: ["ryoku-hub", "gpu", "tune", "caps"]
+        command: ["omarchy-settings-hub", "gpu", "tune", "caps"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { pg.tune = JSON.parse(this.text) || []; } catch (e) { pg.tune = []; }
@@ -324,7 +325,7 @@ Item {
     }
     Process {
         id: presetProc
-        command: ["ryoku-hub", "gpu", "tune", "preset", "list"]
+        command: ["omarchy-settings-hub", "gpu", "tune", "preset", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { pg.presets = JSON.parse(this.text) || []; } catch (e) { pg.presets = []; }
@@ -343,7 +344,7 @@ Item {
     }
     Process {
         id: muxProc
-        command: ["ryoku-hub", "gpu", "mux", "get"]
+        command: ["omarchy-settings-hub", "gpu", "mux", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { pg.mux = JSON.parse(this.text) || {}; } catch (e) { pg.mux = {}; }
@@ -386,7 +387,7 @@ Item {
     }
     Process {
         id: cpuActiveProc
-        command: ["ryoku-hub", "cpu", "active"]
+        command: ["omarchy-settings-hub", "cpu", "active"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -498,7 +499,7 @@ done
     component TuneCell: SettingRow {
         id: tc
         property var tunable: ({})
-        property string scope: ""      // non-empty routes writes through `ryoku-hub cpu set <scope>`
+        property string scope: ""      // non-empty routes writes through `omarchy-settings-hub cpu set <scope>`
         readonly property string knd: tc.tunable.kind || ""
         readonly property int optCount: (tc.tunable.options || []).length
 
@@ -1059,6 +1060,7 @@ done
 
                     BatteryAlertsSettings {
                         width: parent.width
+                        visible: Settings.supports("shellJson")
                     }
 
                     Repeater {
@@ -1166,7 +1168,7 @@ done
                         Btn {
                             visible: pg.caps.enabled === true
                             text: I18n.tr("Disable passthrough")
-                            onAct: pg.act(["ryoku-hub", "gpu", "apply", "disable"])
+                            onAct: pg.act(["omarchy-settings-hub", "gpu", "apply", "disable"])
                         }
                         Btn {
                             visible: pg.caps.enabled !== true && (pg.ptUnavailable || pg.caps.verdict !== "incapable") && !pg.planning && !pg.enabling

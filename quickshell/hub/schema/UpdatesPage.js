@@ -25,17 +25,17 @@ var rows = [
         "group": "UPDATE NOTIFICATIONS",
         "key": "update_notifications",
         "label": "Update notifications",
-        "desc": "Show Ryoku updates, system package updates, or both in the bar",
+        "desc": "Show OmarchySettings updates, system package updates, or both in the bar",
         "ctl": "seg",
         "src": "hub.toml), TOML table [ui], field update_notifications",
-        "opts": ["ryoku", "system", "both"]
+        "opts": ["omarchy", "system", "both"]
     },
     {
         "tab": "",
         "group": "UPDATE NOW",
         "key": "update_system",
         "label": "Include system packages",
-        "desc": "Update now also takes the distribution's packages, kernel included (ryoku update --system)",
+        "desc": "Update now also takes the distribution's packages, kernel included (omarchy update --system)",
         "ctl": "sw",
         "src": "hub.toml), TOML table [ui], field update_system"
     }

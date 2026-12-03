@@ -13,13 +13,13 @@ import (
 	"strings"
 )
 
-// ryoku-hub lock manages installed qylock skins behind Ryoku Settings. Picking
+// omarchy-settings-hub lock manages installed qylock skins behind Omarchy Settings. Picking
 // one swaps the in-session lock preference plus the SDDM greeter theme. Ryostore
 // owns upstream browsing and install-only downloads; Hub owns activation.
 //
-//	ryoku-hub lock list                              installed skins + active one, as JSON
-//	ryoku-hub lock set <slug>                        activate an installed skin
-//	ryoku-hub lock apply-greeter <slug> <true|false> privileged greeter install
+//	omarchy-settings-hub lock list                              installed skins + active one, as JSON
+//	omarchy-settings-hub lock set <slug>                        activate an installed skin
+//	omarchy-settings-hub lock apply-greeter <slug> <true|false> privileged greeter install
 //
 // a skin = any folder under the themes dir with a Main.qml. slug = its path
 // under that dir (e.g. "clockwork/orbital"), exactly what lock.sh resolves
@@ -39,7 +39,7 @@ type LockSkin struct {
 	SizeKB    int      `json:"sizeKB"` // upstream install weight, 0 when unknown
 }
 
-// LockResponse is the installed-only `ryoku-hub lock list` payload.
+// LockResponse is the installed-only `omarchy-settings-hub lock list` payload.
 type LockResponse struct {
 	Active string     `json:"active"`
 	Skins  []LockSkin `json:"skins"`
@@ -49,7 +49,7 @@ type LockResponse struct {
 	Error string `json:"error,omitempty"`
 }
 
-// lockCurated: hand-written copy for the skins Ryoku ships. anything not in
+// lockCurated: hand-written copy for the skins Omarchy Settings ships. anything not in
 // here falls back to folder name + metadata.desktop so a stray hand-dropped
 // qylock theme still shows up with something readable.
 var lockCurated = map[string]LockSkin{
@@ -80,7 +80,7 @@ func qylockThemePref() string {
 	return filepath.Join(xdgHome("XDG_CONFIG_HOME", ".config"), "qylock", "theme")
 }
 
-// runLock = `ryoku-hub lock <sub> [arg]` dispatch.
+// runLock = `omarchy-settings-hub lock <sub> [arg]` dispatch.
 func runLock(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("lock needs list|set|apply-greeter")
@@ -121,7 +121,7 @@ func readLockPref(path string) string {
 }
 
 func clockFormat24h() bool {
-	b, err := os.ReadFile(filepath.Join(xdgHome("XDG_CONFIG_HOME", ".config"), "ryoku", "shell.json"))
+	b, err := os.ReadFile(filepath.Join(xdgHome("XDG_CONFIG_HOME", ".config"), "omarchy-settings", "shell.json"))
 	if err != nil {
 		return false
 	}
@@ -224,9 +224,9 @@ func entryIsDir(parent string, e os.DirEntry) bool {
 
 // lockReceiptsDir: where RyoStore records installed lockscreen products, one
 // JSON receipt per product. Resolved from the Hub's XDG_STATE_HOME, matching the
-// store's storeStateDir() (stateHome/ryoku/store/<category>).
+// store's storeStateDir() (stateHome/omarchy/store/<category>).
 func lockReceiptsDir() string {
-	return filepath.Join(xdgHome("XDG_STATE_HOME", ".local/state"), "ryoku", "store", "lockscreens")
+	return filepath.Join(xdgHome("XDG_STATE_HOME", ".local/state"), "omarchy-settings", "store", "lockscreens")
 }
 
 // lockReceipt is the slice of a RyoStore receipt the Hub needs to locate an
@@ -390,27 +390,27 @@ func setLockSkinIn(dir, pref, slug string) error {
 	return atomicWrite(pref, []byte(slug+"\n"), 0o644)
 }
 
-const greeterTheme = "ryoku"
+const greeterTheme = "omarchy"
 
 func greeterThemeInstaller() string {
-	if v := os.Getenv("RYOKU_GREETER_THEME_INSTALLER"); v != "" {
+	if v := os.Getenv("OMARCHY_SETTINGS_GREETER_THEME_INSTALLER"); v != "" {
 		return v
 	}
-	return "/usr/share/ryoku/lockscreen/qylock/sddm-host/install-greeter-theme"
+	return "/usr/share/omarchy/lockscreen/qylock/sddm-host/install-greeter-theme"
 }
 
 func sddmThemesDir() string {
-	if v := os.Getenv("RYOKU_SDDM_THEMES_DIR"); v != "" {
+	if v := os.Getenv("OMARCHY_SETTINGS_SDDM_THEMES_DIR"); v != "" {
 		return v
 	}
 	return "/usr/share/sddm/themes"
 }
 
 func sddmConfPath() string {
-	if v := os.Getenv("RYOKU_SDDM_CONF"); v != "" {
+	if v := os.Getenv("OMARCHY_SETTINGS_SDDM_CONF"); v != "" {
 		return v
 	}
-	return "/etc/sddm.conf.d/99-ryoku.conf"
+	return "/etc/sddm.conf.d/99-omarchy.conf"
 }
 
 // validSlug: kill empty / absolute / traversing slugs before they hit a
@@ -444,7 +444,7 @@ func escalateGreeter(slug string, clock24h bool) error {
 // skin the invoking user picked as the greeter. source resolves from the
 // invoking user's home, never from a caller-supplied path. don't change that.
 func applyGreeter(slug string, clock24h bool) error {
-	src := os.Getenv("RYOKU_QYLOCK_THEMES")
+	src := os.Getenv("OMARCHY_SETTINGS_QYLOCK_THEMES")
 	if src == "" {
 		src = invokingUserThemes()
 	}

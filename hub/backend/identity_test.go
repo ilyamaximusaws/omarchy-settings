@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 func TestWMListDoesNotMarkDeadForcedProviderActive(t *testing.T) {
@@ -17,7 +17,7 @@ func TestWMListDoesNotMarkDeadForcedProviderActive(t *testing.T) {
 		t.Fatal("no window-manager providers registered")
 	}
 	forced := providers[0]
-	t.Setenv("RYOKU_WM", forced)
+	t.Setenv("OMARCHY_SETTINGS_WM", forced)
 	// Every live handle would outrank the forced name; the seam owns the list.
 	for _, h := range wm.SessionHandles() {
 		t.Setenv(h, "")
@@ -65,11 +65,11 @@ act)
   ;;
 esac
 `
-	if err := os.WriteFile(filepath.Join(binDir, "ryoku-wm-"+provider), []byte(script), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(binDir, "omarchy-settings-wm-"+provider), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	t.Setenv("RYOKU_WM", provider)
+	t.Setenv("OMARCHY_SETTINGS_WM", provider)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	wmOnce = sync.Once{}
 	wmClient = nil

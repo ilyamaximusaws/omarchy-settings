@@ -838,7 +838,7 @@ func TestDockEditDropsTheStoreRemovalMarker(t *testing.T) {
 	if !frameHas(t, store.frameLocked(), dockTransactionKey) {
 		t.Fatal("an unrelated edit dropped the dock marker")
 	}
-	if err := store.patch("dock", json.RawMessage(`{"design":"ryoku","autohide":false}`)); err != nil {
+	if err := store.patch("dock", json.RawMessage(`{"design":"omarchy","autohide":false}`)); err != nil {
 		t.Fatal(err)
 	}
 	if frameHas(t, store.frameLocked(), dockTransactionKey) {
@@ -866,7 +866,7 @@ func TestDesignEditDropsOnlyItsStoreRemovalMarker(t *testing.T) {
 	if !frameHas(t, frame, designTransactionKeys["notification"]) || !frameHas(t, frame, designTransactionKeys["sidebar"]) {
 		t.Fatal("an OSD design edit dropped another design's marker")
 	}
-	if err := store.patch("designs", json.RawMessage(`{"osd":"ryoku","notification":"ryoku","sidebar":"ryoku"}`)); err != nil {
+	if err := store.patch("designs", json.RawMessage(`{"osd":"omarchy","notification":"omarchy","sidebar":"omarchy"}`)); err != nil {
 		t.Fatal(err)
 	}
 	for design, marker := range designTransactionKeys {
@@ -1066,7 +1066,7 @@ func TestSettingsWatchFollowsRenameReplace(t *testing.T) {
 }
 
 func TestSettingsWatchFollowsMissingParent(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "missing", "ryoku", "shell.json")
+	path := filepath.Join(t.TempDir(), "missing", "omarchy-settings", "shell.json")
 	s := newSettingsStore(path)
 	changed := make(chan []byte, 1)
 	s.onChange = func(frame []byte) { changed <- frame }

@@ -3,10 +3,11 @@ import QtQuick.Controls
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 import "ReloadCoverModel.js" as ReloadCoverModel
 
+import "../Singletons"
 // Renders a page from its schema as grouped, compact rows. A setting is a row
 // of data; which card it lands in comes from its group and what draws it from
 // its kind, so adding one is an edit to the schema and nothing else.
@@ -220,7 +221,7 @@ Item {
     function installPackage(r) {
         if (!r.pkg || !/^[A-Za-z0-9@._+-]+$/.test(r.pkg)) return;
         if (r.launch && !/^[A-Za-z0-9._+-]+$/.test(r.launch)) return;
-        var cmd = "sudo ryoku-host pkg install " + r.pkg;
+        var cmd = "sudo omarchy-settings-host pkg install " + r.pkg;
         // A second reader of the keyboard would play every press twice, so start
         // one only when none is running; setsid detaches it from the terminal.
         if (r.launch)
@@ -510,8 +511,8 @@ Item {
                                             text: I18n.tr(srow.r.actionLabel || "Generate")
                                             onAct: {
                                                 if (srow.r.key === "i18nGenerate")
-                                                    Spawn.runApp(["kitty", "--class", "ryoku-i18n", "-e", "sh", "-c",
-                                                        "ryoku-i18n llm " + I18n.lang + "; echo; read -n1 -rsp 'Done. Press any key to close…'; echo"], { label: "kitty" });
+                                                    Spawn.runApp(["kitty", "--class", "omarchy-settings-i18n", "-e", "sh", "-c",
+                                                        "omarchy-settings-i18n llm " + I18n.lang + "; echo; read -n1 -rsp 'Done. Press any key to close…'; echo"], { label: "kitty" });
                                             }
                                         }
                                     }
@@ -530,7 +531,7 @@ Item {
                                             Process {
                                                 id: probe
                                                 running: false
-                                                command: srow.r.pkg ? ["ryoku-host", "pkg", "installed", srow.r.pkg] : ["true"]
+                                                command: srow.r.pkg ? ["omarchy-settings-host", "pkg", "installed", srow.r.pkg] : ["true"]
                                                 onExited: function(code) { inst.installed = (code === 0); }
                                             }
                                             Text {
@@ -955,7 +956,7 @@ Item {
                                         Item {
                                             id: locRoot
                                             anchors.fill: parent
-                                            readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ryoku"
+                                            readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/omarchy"
 
                                             Rectangle {
                                                 id: locField

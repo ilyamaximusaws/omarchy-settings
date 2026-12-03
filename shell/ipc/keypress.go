@@ -513,7 +513,7 @@ type keypressSettings struct {
 }
 
 func keypressSettingsPath() string {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return ""
 	}

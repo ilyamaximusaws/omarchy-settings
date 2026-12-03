@@ -14,17 +14,17 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // settings.go is the shell's typed configuration, owned by the daemon and served
-// to QML and Ryoku Hub over the "settings" state topic. It is the single writer
-// of ~/.config/ryoku/shell.json: readers subscribe for a live frame, and every
+// to QML and Omarchy Settings Hub over the "settings" state topic. It is the single writer
+// of ~/.config/omarchy/shell.json: readers subscribe for a live frame, and every
 // change is a settings.patch call, so two writers can never race on the file (a
 // setting silently reverting was the hazard of the Hub and the daemon both
 // writing it directly).
 //
-// The daemon owns a typed schema for the reference namespaces plus Ryoku's Ask
+// The daemon owns a typed schema for the reference namespaces plus Omarchy Settings's Ask
 // and Controls state. Those are validated: enum membership and integer ranges
 // are rejected, float strength/contrast/opacity values clamp into range, and
 // Controls drops unknown or duplicate layouts; unowned top-level keys pass through.
@@ -101,7 +101,7 @@ var (
 		"Reboot", "RecordingIndicator", "Screenshot", "Shutdown", "Tray", "VpnIndicator",
 		"Wallpaper",
 	}
-	// 17 menu widgets. AppLauncher is deliberately absent: Ryoku's launcher is its
+	// 17 menu widgets. AppLauncher is deliberately absent: Omarchy Settings's launcher is its
 	// own standalone surface, not an in-frame menu widget, so it has no renderer
 	// here (user correction).
 	menuWidgetValues = []string{
@@ -122,8 +122,8 @@ var (
 )
 
 // settings mirrors the reference configuration schema (contract 14), minus the
-// icon-theme group, custom-CSS file, and app-launcher menu that Ryoku does not
-// consume. Ask and Controls are Ryoku's typed shell state.
+// icon-theme group, custom-CSS file, and app-launcher menu that Omarchy Settings does not
+// consume. Ask and Controls are Omarchy Settings's typed shell state.
 type settings struct {
 	DeckFrostEnabled  bool                  `json:"deckFrostEnabled"`
 	DeckFrost         float64               `json:"deckFrost"`
@@ -201,7 +201,7 @@ type matugenSettings struct {
 	Contrast   float64 `json:"contrast"`
 }
 
-// motionConfig is the shell-UI animation timing, read live by ryoku/ui Tokens.
+// motionConfig is the shell-UI animation timing, read live by omarchy/ui Tokens.
 type motionConfig struct {
 	Scale  float64 `json:"scale"`  // 0.25..3.0 global speed (1 = shipped timing)
 	Reduce bool    `json:"reduce"` // collapse animations to instant (accessibility)
@@ -779,7 +779,7 @@ func (w *wallpaperSettings) normalize(v *validator) {
 	v.rangeI("wallpaper.video_transcode_width", &w.VideoTranscodeWidth, 640, 7680)
 	// wallpaper.transition_preset is Ryogami's now: it reads the key from
 	// shell.json per-apply and falls back to random on an unknown name, so
-	// ryoku-shell keeps the key but no longer duplicates the preset name list.
+	// omarchy-settings-shell keeps the key but no longer duplicates the preset name list.
 }
 
 func (a *askSettings) normalize(v *validator) {
@@ -1111,6 +1111,11 @@ type settingsStore struct {
 	onChange func([]byte)
 	caps     map[string]bool
 	deadKeys []string
+	// readOnly marks a session whose shell.json belongs to another program
+	// (omarchy-shell). The store still serves the file for display, but every
+	// write is refused: persisting this schema over that file would inject
+	// keys its owner never wrote.
+	readOnly bool
 	// windowRuleActions is the active provider's window-rule action list, ridden
 	// in the frame beside caps/deadKeys so the Hub's window-rules editor offers
 	// only ids this compositor can apply. Empty when no provider answers.
@@ -1163,11 +1168,10 @@ func loadSettingsFile(path string) (map[string]any, *settings, time.Time) {
 	if err != nil {
 		raw := settingsToMap(def)
 		if isOmarchySession() {
+			// Seed in memory only: in an Omarchy session this file belongs to
+			// omarchy-shell, so a missing file is served as defaults, never
+			// created with this app's schema.
 			seedSettingsFromOmarchy(raw, def)
-			if jb, jerr := json.MarshalIndent(raw, "", "  "); jerr == nil {
-				_ = os.MkdirAll(filepath.Dir(path), 0o755)
-				_ = os.WriteFile(path, append(jb, '\n'), 0o644)
-			}
 			var mt time.Time
 			if fi, e := os.Stat(path); e == nil {
 				mt = fi.ModTime()
@@ -1198,7 +1202,7 @@ func loadSettingsFile(path string) (map[string]any, *settings, time.Time) {
 		return settingsToMap(def), def, mtime
 	}
 	if err := normalizeDockSettings(raw, false); err != nil {
-		log.Printf("ryoku-shell: normalize dock settings: %v", err)
+		log.Printf("omarchy-settings-shell: normalize dock settings: %v", err)
 	}
 	cur, err := buildSettings(raw, false)
 	if err != nil {
@@ -1392,7 +1396,7 @@ func (s *settingsStore) patch(path string, value json.RawMessage) error {
 	if err := s.persistLocked(full); err != nil {
 		if barStyleChanged && isNomarchy && s.nomarchyLifecycle != nil {
 			if rollbackErr := s.nomarchyLifecycle(wasNomarchy); rollbackErr != nil {
-				log.Printf("ryoku-shell: roll back Nomarchy activation: %v", rollbackErr)
+				log.Printf("omarchy-settings-shell: roll back Nomarchy activation: %v", rollbackErr)
 			}
 		}
 		return err
@@ -1402,7 +1406,7 @@ func (s *settingsStore) patch(path string, value json.RawMessage) error {
 	s.notify(s.frameLocked())
 	if barStyleChanged && !isNomarchy && s.nomarchyLifecycle != nil {
 		if err := s.nomarchyLifecycle(false); err != nil {
-			log.Printf("ryoku-shell: Nomarchy deactivation after bar-style change: %v", err)
+			log.Printf("omarchy-settings-shell: Nomarchy deactivation after bar-style change: %v", err)
 		}
 	}
 	return nil
@@ -1434,6 +1438,9 @@ func (s *settingsStore) reset(path string) error {
 // directory, then a rename over the target, so a reader (or the poll watcher)
 // never sees a half-written file.
 func (s *settingsStore) persistLocked(full map[string]any) error {
+	if s.readOnly {
+		return fmt.Errorf("shell.json belongs to omarchy-shell; change it with omarchy-control-ctl")
+	}
 	if s.path == "" {
 		return fmt.Errorf("no config path")
 	}
@@ -1496,7 +1503,7 @@ func (s *settingsStore) reload() {
 	if barStyleChanged && isNomarchy && s.nomarchyLifecycle != nil {
 		if err := s.nomarchyLifecycle(true); err != nil {
 			s.mu.Unlock()
-			log.Printf("ryoku-shell: activate Nomarchy after settings reload: %v", err)
+			log.Printf("omarchy-settings-shell: activate Nomarchy after settings reload: %v", err)
 			return
 		}
 	}
@@ -1510,7 +1517,7 @@ func (s *settingsStore) reload() {
 	s.notify(frame)
 	if barStyleChanged && !isNomarchy && s.nomarchyLifecycle != nil {
 		if err := s.nomarchyLifecycle(false); err != nil {
-			log.Printf("ryoku-shell: deactivate Nomarchy after settings reload: %v", err)
+			log.Printf("omarchy-settings-shell: deactivate Nomarchy after settings reload: %v", err)
 		}
 	}
 }
@@ -1577,7 +1584,7 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 	}
 	fd, err := unix.InotifyInit1(unix.IN_CLOEXEC | unix.IN_NONBLOCK)
 	if err != nil {
-		log.Printf("ryoku-shell: settings watch unavailable, using slow reconciliation: %v", err)
+		log.Printf("omarchy-settings-shell: settings watch unavailable, using slow reconciliation: %v", err)
 		announce()
 		s.watchFallback(quit)
 		return
@@ -1617,7 +1624,7 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 		}
 	}
 	if err := resetWatch(); err != nil {
-		log.Printf("ryoku-shell: settings watch unavailable, using slow reconciliation: %v", err)
+		log.Printf("omarchy-settings-shell: settings watch unavailable, using slow reconciliation: %v", err)
 		announce()
 		s.watchFallback(quit)
 		return
@@ -1625,7 +1632,7 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 
 	stopFD, stopQuitWake, err := quitEventFD(quit)
 	if err != nil {
-		log.Printf("ryoku-shell: settings watch unavailable, using slow reconciliation: %v", err)
+		log.Printf("omarchy-settings-shell: settings watch unavailable, using slow reconciliation: %v", err)
 		announce()
 		s.watchFallback(quit)
 		return
@@ -1646,7 +1653,7 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 			if err == unix.EINTR {
 				continue
 			}
-			log.Printf("ryoku-shell: settings watch failed, using slow reconciliation: %v", err)
+			log.Printf("omarchy-settings-shell: settings watch failed, using slow reconciliation: %v", err)
 			s.watchFallback(quit)
 			return
 		}
@@ -1692,7 +1699,7 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 		}
 		if rewatch {
 			if err := resetWatch(); err != nil {
-				log.Printf("ryoku-shell: settings watch failed, using slow reconciliation: %v", err)
+				log.Printf("omarchy-settings-shell: settings watch failed, using slow reconciliation: %v", err)
 				s.watchFallback(quit)
 				return
 			}
@@ -1708,11 +1715,16 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 // the sole writer of shell.json, publishing the current file and re-publishing on
 // every patch, reset, or external edit.
 func (d *daemon) startSettings() {
-	store := newSettingsStore(filepath.Join(ryokuConfigDir(), "shell.json"))
+	store := newSettingsStore(filepath.Join(omarchyConfigDir(), "shell.json"))
+	// In an Omarchy session this file belongs to omarchy-shell: the daemon may
+	// read it to show state, but must never write it. Bar, dock, idle and plugin
+	// edits go through omacontrol (omarchy bar / omarchy control), which is the
+	// writer that owns the file's schema.
+	store.readOnly = isOmarchySession()
 	if !isOmarchySession() {
 		store.nomarchyLifecycle = setNomarchyActive
 		if err := store.reconcileNomarchyStartup(); err != nil {
-			log.Printf("ryoku-shell: reconcile Nomarchy at startup: %v", err)
+			log.Printf("omarchy-settings-shell: reconcile Nomarchy at startup: %v", err)
 		}
 	}
 	d.settings = store
@@ -1791,10 +1803,15 @@ func (d *daemon) startSettings() {
 func (d *daemon) capsMap() map[string]bool {
 	caps, _ := d.wmc.Caps()
 	all := wm.All()
-	m := make(map[string]bool, len(all))
+	m := make(map[string]bool, len(all)+1)
 	for _, c := range all {
 		m[string(c)] = caps.Has(c)
 	}
+	// shellJson: this app may write the shell's own schema (bars, dock, idle,
+	// theme motion, battery alerts). False in an Omarchy session, where
+	// omarchy-shell owns shell.json and omacontrol is the only writer, so the
+	// Hub hides those controls instead of offering a write that cannot land.
+	m["shellJson"] = !isOmarchySession()
 	return m
 }
 

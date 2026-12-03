@@ -2,7 +2,7 @@
 *.a
 *.so
 *.test
-hub/backend/ryoku-hub
-wm/hyprland/ryoku-wm-hyprland
-shell/ipc/ryoku-shell
+hub/backend/omarchy-settings-hub
+wm/hyprland/omarchy-settings-wm-hyprland
+shell/ipc/omarchy-settings-shell
 omagen/omagen

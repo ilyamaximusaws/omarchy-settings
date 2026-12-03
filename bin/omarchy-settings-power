@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# ryoku-power: the two real, verified laptop power levers power-profiles-daemon
+# omarchy-settings-power: the two real, verified laptop power levers power-profiles-daemon
 # does NOT touch -- battery charge limit and PCIe ASPM policy.
 #
 # ppd already owns platform_profile, throttle_thermal_policy, EPP, the governor
@@ -15,15 +15,15 @@
 #                 lets PCIe links enter deeper low-power states at idle.
 #
 # Both sysfs paths are root-owned; a write we cannot do directly re-execs the
-# whole command once under pkexec, and 47-ryoku-power.rules grants exactly the
+# whole command once under pkexec, and 47-omarchy-settings-power.rules grants exactly the
 # packaged /usr/bin helper to the active wheel user without a password. A dev
 # deploy also puts this helper in ~/.local/bin, but that user-writable copy must
 # hand privileged work to /usr/bin so the rule still matches and mutable code is
-# never run as root. The desired state lives in ~/.config/ryoku/power.json (keys
+# never run as root. The desired state lives in ~/.config/omarchy/power.json (keys
 # `chargeLimit`, `aspm`) so a user edit survives updates; `apply` is the
 # idempotent convergent entry point that reads it back. A missing file or missing
 # key means "leave the hardware alone", never a forced default.
-# Laptop-only, like ryoku-idle: `apply` on a desktop does nothing.
+# Laptop-only, like omarchy-settings-idle: `apply` on a desktop does nothing.
 
 set -euo pipefail
 
@@ -33,31 +33,31 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # exact command under pkexec.
 ORIG_ARGV=("$@")
 
-SYSFS_ROOT="${RYOKU_SYSFS_ROOT:-/sys}"
-PS_DIR="${RYOKU_POWER_SUPPLY_DIR:-$SYSFS_ROOT/class/power_supply}"
-ASPM_FILE="${RYOKU_ASPM_POLICY_FILE:-$SYSFS_ROOT/module/pcie_aspm/parameters/policy}"
-CONFIG="${RYOKU_POWER_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/power.json}"
-CPU_DIR="${RYOKU_CPU_DIR:-$SYSFS_ROOT/devices/system/cpu}"
-PLATFORM_PROFILE_FILE="${RYOKU_PLATFORM_PROFILE_FILE:-$SYSFS_ROOT/firmware/acpi/platform_profile}"
-SHELL_HELPER="${RYOKU_SHELL_BIN-$(command -v ryoku-shell || true)}"
-PRIVILEGED_HELPER="/usr/bin/ryoku-power"
+SYSFS_ROOT="${OMARCHY_SETTINGS_SYSFS_ROOT:-/sys}"
+PS_DIR="${OMARCHY_SETTINGS_POWER_SUPPLY_DIR:-$SYSFS_ROOT/class/power_supply}"
+ASPM_FILE="${OMARCHY_SETTINGS_ASPM_POLICY_FILE:-$SYSFS_ROOT/module/pcie_aspm/parameters/policy}"
+CONFIG="${OMARCHY_SETTINGS_POWER_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/power.json}"
+CPU_DIR="${OMARCHY_SETTINGS_CPU_DIR:-$SYSFS_ROOT/devices/system/cpu}"
+PLATFORM_PROFILE_FILE="${OMARCHY_SETTINGS_PLATFORM_PROFILE_FILE:-$SYSFS_ROOT/firmware/acpi/platform_profile}"
+SHELL_HELPER="${OMARCHY_SETTINGS_SHELL_BIN-$(command -v omarchy-settings-shell || true)}"
+PRIVILEGED_HELPER="/usr/bin/omarchy-settings-power"
 
 # pkexec resets HOME to root's and strips our environment, so a pkexec re-run of
 # `apply` would read /root's power.json instead of the caller's. Resolve the
 # invoking user from PKEXEC_UID (the uid that called pkexec) so the escalated
 # pass converges the same stored state the login session wrote. A test seam
-# (RYOKU_POWER_CONFIG) overrides this entirely.
-if [[ -z ${RYOKU_POWER_CONFIG:-} && -n ${PKEXEC_UID:-} ]]; then
+# (OMARCHY_SETTINGS_POWER_CONFIG) overrides this entirely.
+if [[ -z ${OMARCHY_SETTINGS_POWER_CONFIG:-} && -n ${PKEXEC_UID:-} ]]; then
   caller_home="$(getent passwd "$PKEXEC_UID" 2>/dev/null | cut -d: -f6 || true)"
-  [[ -n ${caller_home:-} ]] && CONFIG="$caller_home/.config/ryoku/power.json"
+  [[ -n ${caller_home:-} ]] && CONFIG="$caller_home/.config/omarchy/power.json"
 fi
 
 # One lock per caller, shared with our own pkexec re-run: the ppd hook and an
 # interactive `profile set` otherwise interleave their write-verify rounds and
 # settle on a mixture of two definitions.
-APPLY_LOCK="${TMPDIR:-/tmp}/.ryoku-power-apply-${PKEXEC_UID:-$(id -u)}.lock"
+APPLY_LOCK="${TMPDIR:-/tmp}/.omarchy-settings-power-apply-${PKEXEC_UID:-$(id -u)}.lock"
 
-log() { printf 'ryoku-power: %s\n' "$*" >&2; }
+log() { printf 'omarchy-settings-power: %s\n' "$*" >&2; }
 powerprofiles_state() {
   [[ -n $SHELL_HELPER && -x $SHELL_HELPER ]] || return 1
   local runtime="${XDG_RUNTIME_DIR:-/tmp}"
@@ -71,12 +71,12 @@ active_power_profile() {
 }
 
 hw_laptop() {
-  if command -v ryoku-hw-laptop >/dev/null 2>&1; then
-    ryoku-hw-laptop is-laptop
-  elif [[ -x $SCRIPT_DIR/ryoku-hw-laptop ]]; then
-    "$SCRIPT_DIR/ryoku-hw-laptop" is-laptop
+  if command -v omarchy-settings-hw-laptop >/dev/null 2>&1; then
+    omarchy-settings-hw-laptop is-laptop
+  elif [[ -x $SCRIPT_DIR/omarchy-settings-hw-laptop ]]; then
+    "$SCRIPT_DIR/omarchy-settings-hw-laptop" is-laptop
   else
-    log "ryoku-hw-laptop not found"
+    log "omarchy-settings-hw-laptop not found"
     return 1
   fi
 }
@@ -109,7 +109,7 @@ priv_write() {
   exec pkexec "$PRIVILEGED_HELPER" "${ORIG_ARGV[@]}"
 }
 
-# ── config (~/.config/ryoku/power.json, parsed with jq, a desktop dependency) ──
+# ── config (~/.config/omarchy/power.json, parsed with jq, a desktop dependency) ──
 
 cfg_get() { # key -> value, empty when file/key absent or null
   local key="$1"
@@ -537,11 +537,11 @@ apply_active_cpu() {
 
 # ── idle policy (dim / lock / screen-off / suspend timeouts) ──────────────────
 #
-# hypridle reads these; ryoku-idle renders its config from them and reaches the
-# display through `ryoku wm act output.power`, so the policy is neutral across
+# hypridle reads these; omarchy-settings-idle renders its config from them and reaches the
+# display through `omarchy wm act output.power`, so the policy is neutral across
 # compositors. Seconds are the stored unit (the Hub shows minutes); a stage at 0
 # is off, `onDesktops` opts a non-laptop in, and `enabled` false stops idle
-# entirely. Defaults are the numbers Ryoku has shipped since idle existed.
+# entirely. Defaults are the numbers Omarchy Settings has shipped since idle existed.
 idle_defaults() {
   jq -n '{
     enabled: true,
@@ -642,7 +642,7 @@ cmd_capabilities() {
   # the slider floor is 20%.
   #
   # An unset knob is therefore 100: uncapped, which is the truth on a machine
-  # nobody has capped. A cap set outside Ryoku is not guessed at here, because
+  # nobody has capped. A cap set outside Omarchy Settings is not guessed at here, because
   # there is no way to tell one from the driver idling at nominal.
   power_state="$(powerprofiles_state 2>/dev/null || true)"
   if [[ -n $power_state ]]; then
@@ -825,7 +825,7 @@ cmd_apply() {
   # and unlike the battery/link half it is not laptop-gated.
   apply_active_cpu
 
-  # laptop-only battery/link policy; a desktop is a no-op success, like ryoku-idle.
+  # laptop-only battery/link policy; a desktop is a no-op success, like omarchy-settings-idle.
   hw_laptop || exit 0
   # neither knob present (a stripped-down machine): nothing to converge.
   charge_supported || aspm_supported || exit 0
@@ -850,7 +850,7 @@ cmd_apply() {
 
 usage() {
   cat <<'USAGE'
-Usage: ryoku-power <command>
+Usage: omarchy-settings-power <command>
 
 status [--json]              battery charge limit + ASPM policy and support
 charge-limit get             print the end threshold, or "unset" (never written)
@@ -868,17 +868,17 @@ apply-profile <profile>      write a saved definition to sysfs (ppd hook path)
 idle get [<path>]            print the idle policy, or one dotted key (seconds)
 idle set <path> <value>      set an idle key: enabled|onDesktops (true|false) or
                              {battery,ac}.{dimSec,lockSec,screenOffSec,suspendSec}
-                             in seconds; ryoku-idle renders hypridle from these
-apply                        converge the hardware to ~/.config/ryoku/power.json
+                             in seconds; omarchy-settings-idle renders hypridle from these
+apply                        converge the hardware to ~/.config/omarchy/power.json
                              (globals are laptop-only; CPU profile applies anywhere)
 
 Env:
-  RYOKU_SYSFS_ROOT=/path/to/fake/sys
-  RYOKU_POWER_CONFIG=/path/to/power.json
-  RYOKU_POWER_SUPPLY_DIR=/path/to/power_supply
-  RYOKU_ASPM_POLICY_FILE=/path/to/pcie_aspm/parameters/policy
-  RYOKU_CPU_DIR=/path/to/sys/devices/system/cpu
-  RYOKU_PLATFORM_PROFILE_FILE=/path/to/acpi/platform_profile
+  OMARCHY_SETTINGS_SYSFS_ROOT=/path/to/fake/sys
+  OMARCHY_SETTINGS_POWER_CONFIG=/path/to/power.json
+  OMARCHY_SETTINGS_POWER_SUPPLY_DIR=/path/to/power_supply
+  OMARCHY_SETTINGS_ASPM_POLICY_FILE=/path/to/pcie_aspm/parameters/policy
+  OMARCHY_SETTINGS_CPU_DIR=/path/to/sys/devices/system/cpu
+  OMARCHY_SETTINGS_PLATFORM_PROFILE_FILE=/path/to/acpi/platform_profile
 USAGE
 }
 

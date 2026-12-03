@@ -1,9 +1,10 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Quickshell
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 // Chooses a set of installed applications by id: the ones the launcher hides
 // (invert: a switch reads "shown"), or the ones it pins (switch reads "pinned").

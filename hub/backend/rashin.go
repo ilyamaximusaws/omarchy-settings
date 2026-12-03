@@ -11,16 +11,16 @@ import (
 	"strings"
 )
 
-// ryoku-hub rashin is the Rashin page's master switch. Rashin is an optional
+// omarchy-settings-hub rashin is the Rashin page's master switch. Rashin is an optional
 // app on every edition, so the switch owns the package as well as the agent:
-// `on` installs ryoku-rashin when it is absent and starts the agent with the
+// `on` installs omarchy-settings-rashin when it is absent and starts the agent with the
 // desktop; `off` stops the agent and removes the package. Either way the
 // compositor config is re-authored afterwards, which is what takes the Ask and
 // Rashin window chords away with the package and gives them back with it, and
 // the choice is written to the provisioning ledger so the doctor never delivers
 // Rashin a second time.
 
-const rashinPackage = "ryoku-rashin"
+const rashinPackage = "omarchy-settings-rashin"
 
 type rashinStatus struct {
 	Installed bool `json:"installed"`
@@ -51,18 +51,18 @@ func rashinInstalled() bool {
 	return err == nil
 }
 
-// privileged runs a ryoku-host verb as root through pkexec, so the polkit agent
+// privileged runs a omarchy-settings-host verb as root through pkexec, so the polkit agent
 // asks for the password the way every other privileged Hub action does. Its
 // output goes to stderr: stdout is the page's JSON channel.
 func privileged(args ...string) error {
-	cmd := exec.Command("pkexec", append([]string{"ryoku-host"}, args...)...)
+	cmd := exec.Command("pkexec", append([]string{"omarchy-settings-host"}, args...)...)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Run(); err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && (exit.ExitCode() == 126 || exit.ExitCode() == 127) {
 			return fmt.Errorf("the password prompt was dismissed")
 		}
-		return fmt.Errorf("ryoku-host %s: %w", strings.Join(args, " "), err)
+		return fmt.Errorf("omarchy-settings-host %s: %w", strings.Join(args, " "), err)
 	}
 	return nil
 }
@@ -113,7 +113,7 @@ func rashinOff() error {
 // (one name per line), so a package that is absent afterwards reads as the
 // user's removal and is never reinstalled by a later update.
 func recordProvisioned(pkg string) error {
-	path := filepath.Join(stateHome(), "ryoku", "provisioned")
+	path := filepath.Join(stateHome(), "omarchy-settings", "provisioned")
 	if f, err := os.Open(path); err == nil {
 		scanner := bufio.NewScanner(f)
 		for scanner.Scan() {

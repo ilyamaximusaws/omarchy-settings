@@ -45,7 +45,7 @@ class OmarchySettingsTestSuite(unittest.TestCase):
 
     def test_02_omarchy_sync_hooks_installed_and_executable(self):
         hooks = [
-            HOME / ".config/omarchy/hooks/theme-set.d/20-ryoku-sync",
+            HOME / ".config/omarchy/hooks/theme-set.d/20-omarchy-settings-sync",
             HOME / ".config/omarchy/hooks/font-set.d/20-omarchy-settings-sync",
             HOME / ".config/omarchy/hooks/post-update.d/20-omarchy-settings-sync",
         ]
@@ -92,7 +92,7 @@ class OmarchySettingsTestSuite(unittest.TestCase):
         self.assertIn("on", data)
         self.assertGreaterEqual(len(data["items"]), 10)
 
-    def test_05_unused_ryoku_pages_removed(self):
+    def test_05_unused_om_pages_removed(self):
         removed = [
             "AddonsPage.qml", "ControlsPage.qml", "CreditsPage.qml", "DesktopPage.qml",
             "DictationPage.qml", "FastfetchPage.qml", "GameBarPage.qml", "ImportPage.qml",

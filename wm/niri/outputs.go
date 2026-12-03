@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // outputs is the write half of the display seam for niri: it renders the neutral
@@ -112,7 +112,7 @@ func outputFallbackMarker() string {
 	if runtimeDir == "" {
 		return ""
 	}
-	return filepath.Join(runtimeDir, "ryoku", "niri-output-fallback")
+	return filepath.Join(runtimeDir, "omarchy-settings", "niri-output-fallback")
 }
 
 func readOutputFallbackMarker() string {

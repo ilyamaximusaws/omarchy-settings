@@ -1,6 +1,6 @@
 package main
 
-// wifi.go: `ryoku-hub wifi connect <ssid>`, the Connections page's
+// wifi.go: `omarchy-settings-hub wifi connect <ssid>`, the Connections page's
 // password join. The shell daemon owns Wi-Fi joins (the bar's popout uses the
 // same call), so the Hub goes through it: the passphrase reaches
 // NetworkManager over D-Bus with no secret agent, so a rejected one fails as
@@ -31,7 +31,7 @@ const wifiExitDaemonDown = 3
 var errJoinNotRun = errors.New("the shell daemon could not run the join")
 
 // joinRejected is the daemon's errActivationFailed text in
-// ryoku/shell/ipc/network.go, the one answer that means NetworkManager
+// omarchy/shell/ipc/network.go, the one answer that means NetworkManager
 // refused the passphrase.
 const joinRejected = "could not connect (check the password)"
 

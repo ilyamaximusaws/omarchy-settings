@@ -1,7 +1,8 @@
 import QtQuick
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
+import "../Singletons"
 Grid {
     id: root
 

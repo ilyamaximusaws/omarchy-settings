@@ -49,7 +49,7 @@ func runReduxSetup(action string) error {
 	if err != nil {
 		return err
 	}
-	root := filepath.Join(cache, "ryoku")
+	root := filepath.Join(cache, "omarchy-settings")
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return err
 	}

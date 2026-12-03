@@ -16,13 +16,13 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // nightlight.go owns the night light so its state is a pushed topic instead of
 // a shell poll. The on/off truth is the provider's backend process, named by its
 // caps (gamma lives in the compositor, so a dead process is the only honest
-// "off"); the temperature is the state file ryoku-cmd-nightlight writes. The
+// "off"); the temperature is the state file omarchy-settings-cmd-nightlight writes. The
 // watcher inotifies the state directory and rescans /proc on every change, so a
 // toggle from the keybind, the script, the Hub, or a kill all reach QML without
 // anything polling. Toggling from QML rides the same script: an intent is a user
@@ -103,7 +103,7 @@ func nightlightPaths() (dir, temp string) {
 		}
 		base = filepath.Join(home, ".local", "state")
 	}
-	return base, filepath.Join(base, "ryoku-nightlight")
+	return base, filepath.Join(base, "omarchy-settings-nightlight")
 }
 
 // startNightlight registers the `nightlight` topic and its intents, then starts
@@ -118,7 +118,7 @@ func (d *daemon) startNightlight() {
 		wmc:            d.wmc,
 		stateDir:       dir,
 		tempFile:       temp,
-		schedFile:      filepath.Join(dir, "ryoku-nightlight-schedule.json"),
+		schedFile:      filepath.Join(dir, "omarchy-settings-nightlight-schedule.json"),
 		schedMode:      nlSchedOff,
 		schedMarginMin: nlDefaultMarginMin,
 		schedStartMin:  nlDefaultClockStart,
@@ -219,12 +219,12 @@ func (n *nightlightState) intent(args ...string) error {
 	return err
 }
 
-// run execs ryoku-cmd-nightlight with the verb and waits, so the caller's reply
+// run execs omarchy-settings-cmd-nightlight with the verb and waits, so the caller's reply
 // reflects a completed toggle. The script republishes nothing itself; the
 // marker and temp writes land in the state dir, which wakes the watcher to push
 // the new frame.
 func (n *nightlightState) run(args ...string) error {
-	bin, err := exec.LookPath("ryoku-cmd-nightlight")
+	bin, err := exec.LookPath("omarchy-settings-cmd-nightlight")
 	if err != nil {
 		return err
 	}
@@ -232,7 +232,7 @@ func (n *nightlightState) run(args ...string) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		log.Printf("ryoku-shell: nightlight %v: %v: %s", args, err, strings.TrimSpace(string(out)))
+		log.Printf("omarchy-settings-shell: nightlight %v: %v: %s", args, err, strings.TrimSpace(string(out)))
 	}
 	return err
 }
@@ -258,7 +258,7 @@ func (n *nightlightState) rearmOnOutputs(outputs []wm.Output) {
 	if !changed || !n.markerEnabled() {
 		return
 	}
-	log.Printf("ryoku-shell: night light: connector set changed, re-claiming the warm gamma")
+	log.Printf("omarchy-settings-shell: night light: connector set changed, re-claiming the warm gamma")
 	n.rearmMu.Lock()
 	if n.healTimer != nil {
 		n.healTimer.Stop()
@@ -276,7 +276,7 @@ func (n *nightlightState) healNow() {
 		return
 	}
 	if err := n.intent("on"); err != nil && !errors.Is(err, errNightlightUnavailable) {
-		log.Printf("ryoku-shell: night light: hotplug re-claim failed: %v", err)
+		log.Printf("omarchy-settings-shell: night light: hotplug re-claim failed: %v", err)
 	}
 }
 
@@ -297,7 +297,7 @@ func outputSetSig(outputs []wm.Output) string {
 // watch publishes the current state once, then waits on the state directory
 // while the backend is off and on its pidfd plus the directory while it runs.
 // A backend started by hand cannot be discovered while off because it changes
-// neither source; Ryoku's script remains the supported owner of that process.
+// neither source; Omarchy Settings's script remains the supported owner of that process.
 func (n *nightlightState) watch() {
 	on, pid := n.runningPID()
 	temp := n.savedTemp()
@@ -311,7 +311,7 @@ func (n *nightlightState) watch() {
 	defer unix.Close(fd)
 	if _, err := unix.InotifyAddWatch(fd, n.stateDir,
 		unix.IN_CLOSE_WRITE|unix.IN_CREATE|unix.IN_DELETE|unix.IN_MOVED_TO); err != nil {
-		log.Printf("ryoku-shell: nightlight watch failed, using slow reconciliation: %v", err)
+		log.Printf("omarchy-settings-shell: nightlight watch failed, using slow reconciliation: %v", err)
 		n.loopNoWatch(on, temp)
 		return
 	}
@@ -349,7 +349,7 @@ func (n *nightlightState) watch() {
 				}
 				for _, event := range decodeFileEvents(buf[:count]) {
 					if event.mask&unix.IN_Q_OVERFLOW != 0 ||
-						event.name == tempName || event.name == "ryoku-nightlight-enabled" {
+						event.name == tempName || event.name == "omarchy-settings-nightlight-enabled" {
 						stateChanged = true
 					}
 				}
@@ -410,7 +410,7 @@ func (n *nightlightState) markerEnabled() bool {
 	if n.stateDir == "" {
 		return false
 	}
-	_, err := os.Stat(filepath.Join(n.stateDir, "ryoku-nightlight-enabled"))
+	_, err := os.Stat(filepath.Join(n.stateDir, "omarchy-settings-nightlight-enabled"))
 	return err == nil
 }
 

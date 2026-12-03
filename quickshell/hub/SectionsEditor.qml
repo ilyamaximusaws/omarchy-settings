@@ -1,7 +1,8 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 import QtQuick
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 // Orders a launcher's section chips and shows or hides each one. A hidden
 // section loses its chip only; its apps stay under All and in search.

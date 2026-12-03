@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Updates view for the Hub, fed by the daemon "updates" topic (ryoku status
+// Updates view for the Hub, fed by the daemon "updates" topic (omarchy status
 // --json). The daemon owns the background check; check() forces a fresh run.
 Singleton {
     id: root
 
-    readonly property string sockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ryoku-shell.sock"
+    readonly property string sockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omarchy-settings-shell.sock"
     property var frame: ({})
 
 
@@ -24,7 +24,7 @@ Singleton {
     readonly property bool snapshotsSupported: Host.supports("snapshots")
     readonly property string snapshotReason: Host.reason("snapshots")
 
-    // Ryoku channel commits (when behind) and recent history (when current).
+    // OmarchySettings channel commits (when behind) and recent history (when current).
     property var updates: []
     property var recent: []
     // system packages the host distribution's full upgrade would pull: [{ name, old, new }].

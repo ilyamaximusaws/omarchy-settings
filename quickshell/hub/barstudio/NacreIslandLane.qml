@@ -1,7 +1,8 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui.Singletons
 
 Rectangle {
     id: root

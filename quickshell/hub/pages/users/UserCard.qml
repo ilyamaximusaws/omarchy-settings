@@ -1,8 +1,9 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 Item {
     id: cardRoot

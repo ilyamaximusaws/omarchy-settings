@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // Wayfire's maximize fills the bare work area and restores a window that
-// opened maximized to its 100x100 placeholder, so Ryoku fits instead: the work
+// opened maximized to its 100x100 placeholder, so Omarchy Settings fits instead: the work
 // area inside the outer gaps and the decor border, as niri and Hyprland do.
 
 const (
@@ -30,7 +30,7 @@ type fitInsets struct {
 }
 
 func readFitInsets() fitInsets {
-	border := configNumber("ryoku-decor/border_width")
+	border := configNumber("omarchy-settings-decor/border_width")
 	return fitInsets{
 		horiz: configNumber("simple-tile/outer_horiz_gap_size") + border,
 		vert:  configNumber("simple-tile/outer_vert_gap_size") + border,
@@ -172,7 +172,7 @@ func restoreStatePath() string {
 	if dir == "" {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "ryoku", "wayfire-maximize.json")
+	return filepath.Join(dir, "omarchy-settings", "wayfire-maximize.json")
 }
 
 func readRestoreState(views []wayfireView) map[string]wayfireGeometry {

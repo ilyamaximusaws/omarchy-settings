@@ -58,12 +58,12 @@ func (d *daemon) desktopSelection() (string, string) {
 	}
 	// Keep the vendored iRiS scene as the default until native Arch sessions
 	// validate the standalone upstream shell. No existing installation changes.
-	if os.Getenv("RYOKU_SHIMA_UPSTREAM") != "1" || os.Getenv("NIRI_SOCKET") == "" {
+	if os.Getenv("OMARCHY_SETTINGS_SHIMA_UPSTREAM") != "1" || os.Getenv("NIRI_SOCKET") == "" {
 		return "native", ""
 	}
-	path := os.Getenv("RYOKU_SHIMA_LAUNCHER")
+	path := os.Getenv("OMARCHY_SETTINGS_SHIMA_LAUNCHER")
 	if path == "" {
-		path, _ = exec.LookPath("ryoku-shima")
+		path, _ = exec.LookPath("omarchy-settings-shima")
 	}
 	if path == "" {
 		return "native", ""
@@ -99,14 +99,14 @@ func (d *daemon) desktopCommand() (*exec.Cmd, *desktopRun, error) {
 	if dir == "" {
 		return nil, run, fmt.Errorf("Shima requires XDG_RUNTIME_DIR")
 	}
-	file, err := os.CreateTemp(dir, "ryoku-shima-ready-")
+	file, err := os.CreateTemp(dir, "omarchy-settings-shima-ready-")
 	if err != nil {
 		return nil, run, err
 	}
 	run.ready = file.Name()
 	file.Close()
 	cmd := exec.Command(launcher)
-	cmd.Env = append(qsEnv(), "RYOKU_SHIMA_MANAGED=1", "RYOKU_SHIMA_READY_FILE="+run.ready)
+	cmd.Env = append(qsEnv(), "OMARCHY_SETTINGS_SHIMA_MANAGED=1", "OMARCHY_SETTINGS_SHIMA_READY_FILE="+run.ready)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	run.root = root
 	activeShimaRoot.Store(root)
@@ -315,7 +315,7 @@ func (d *daemon) changeShimaFamily(family string, panels []string) error {
 	if !stopped {
 		return fmt.Errorf("Shima did not stop; configuration preserved")
 	}
-	path := filepath.Join(ryokuConfigDir(), "shima", "config.json")
+	path := filepath.Join(appConfigDir(), "shima", "config.json")
 	return writeShimaFamily(path, family, panels)
 }
 
@@ -329,7 +329,7 @@ func ownedShimaWindow(argv []string, environ, root, token string) bool {
 	}
 	marked := false
 	for _, kv := range strings.Split(environ, "\x00") {
-		if kv == "RYOKU_SHIMA_READY_FILE="+token {
+		if kv == "OMARCHY_SETTINGS_SHIMA_READY_FILE="+token {
 			marked = true
 			break
 		}

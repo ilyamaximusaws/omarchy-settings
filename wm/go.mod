@@ -1,4 +1,4 @@
-module ryoku-wm
+module omarchysettings.wm
 
 go 1.22
 

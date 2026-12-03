@@ -1,5 +1,5 @@
 #!/bin/bash
 export PATH="$HOME/.local/bin:$PATH"
-if command -v ryoku-shell >/dev/null 2>&1; then
-  ryoku-shell theme sync >/dev/null 2>&1 || true
+if command -v omarchy-settings-shell >/dev/null 2>&1; then
+  omarchy-settings-shell theme sync >/dev/null 2>&1 || true
 fi

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // wayfire's event stream: subscribe once on a dedicated socket, then fold

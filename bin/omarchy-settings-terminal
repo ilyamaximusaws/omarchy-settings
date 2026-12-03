@@ -11,10 +11,10 @@ elif len(args) == 1:
     try:
         args = shlex.split(args[0])
     except ValueError as error:
-        print(f"ryoku-terminal: {error}", file=sys.stderr)
+        print(f"omarchy-settings-terminal: {error}", file=sys.stderr)
         sys.exit(2)
 
-command = ["ryoku-app", "terminal"]
+command = ["omarchy-settings-app", "terminal"]
 if args:
     command += ["--", *args]
 os.execvp(command[0], command)

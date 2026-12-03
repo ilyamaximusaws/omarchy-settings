@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# ryoku-gpu-mux: report and switch the ASUS hardware GPU MUX (which GPU the
+# omarchy-settings-gpu-mux: report and switch the ASUS hardware GPU MUX (which GPU the
 # internal panel is physically wired to), and report the idle cost that mode
 # carries. Read-only by default; a `set` writes the firmware knob but never
 # runs on its own -- switching the MUX re-routes the display at POST and needs
 # a reboot, so it stays an explicit, deliberate action.
 #
-# Why this is separate from ryoku-gpu: ryoku-gpu picks Hyprland's software
+# Why this is separate from omarchy-settings-gpu: omarchy-settings-gpu picks Hyprland's software
 # render device (AQ_DRM_DEVICES). That is a *rendering* choice and cannot move
 # a panel the firmware has hard-wired to one GPU. The MUX is the *display
 # routing* choice, and it is the thing that actually decides whether the dGPU
@@ -24,17 +24,17 @@ ORIG_ARGV=("$@")
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # gpu_records/classify/json_escape/hw_run/hw_probe_ok and the DRM_ROOT test seam
-# come from the shared detector, the same one ryoku-gpu sources; no probing runs
+# come from the shared detector, the same one omarchy-settings-gpu sources; no probing runs
 # at source time (functions only).
 # shellcheck source-path=SCRIPTDIR
-# shellcheck source=ryoku-gpu-detect
-source "$SCRIPT_DIR/ryoku-gpu-detect"
+# shellcheck source=omarchy-settings-gpu-detect
+source "$SCRIPT_DIR/omarchy-settings-gpu-detect"
 
 # Override seams: the two MUX knob roots can be redirected so `set` and the
 # reporting run against a fake sysfs tree (used by the tests) instead of the
 # live firmware. The globs below hang off these.
-MUX_ARMOURY_ROOT="${RYOKU_MUX_ARMOURY_ROOT:-/sys/class/firmware-attributes}"
-MUX_LEGACY_ROOT="${RYOKU_MUX_LEGACY_ROOT:-/sys/devices/platform}"
+MUX_ARMOURY_ROOT="${OMARCHY_SETTINGS_MUX_ARMOURY_ROOT:-/sys/class/firmware-attributes}"
+MUX_LEGACY_ROOT="${OMARCHY_SETTINGS_MUX_LEGACY_ROOT:-/sys/devices/platform}"
 
 # ── MUX knob discovery ────────────────────────────────────────────────────────
 
@@ -118,14 +118,14 @@ mux_write() {
     return
   fi
   # root-owned firmware knob: escalate through pkexec (authorized without a
-  # password by 45-ryoku-gpu-mux.rules for wheel), so a GUI surface can drive
+  # password by 45-omarchy-settings-gpu-mux.rules for wheel), so a GUI surface can drive
   # `set` without a terminal. exec re-runs the whole command as root, which
   # converges (the root pass takes the direct-write branch) and prints once.
   # pkexec strips the environment, so a run that redirected the knob roots
   # (tests, hermetic probes) must never escalate: it would write the REAL
   # firmware with the seams gone. Such a run fails instead.
-  if [[ -n ${RYOKU_MUX_ARMOURY_ROOT:-} || -n ${RYOKU_MUX_LEGACY_ROOT:-} ]]; then
-    echo "ryoku-gpu-mux: seamed run cannot escalate to an unwritable knob" >&2
+  if [[ -n ${OMARCHY_SETTINGS_MUX_ARMOURY_ROOT:-} || -n ${OMARCHY_SETTINGS_MUX_LEGACY_ROOT:-} ]]; then
+    echo "omarchy-settings-gpu-mux: seamed run cannot escalate to an unwritable knob" >&2
     return 1
   fi
   if command -v pkexec >/dev/null 2>&1; then
@@ -264,33 +264,33 @@ cmd_set() {
   case "$target" in
     hybrid | discrete) ;;
     *)
-      echo "ryoku-gpu-mux: set requires 'hybrid' or 'discrete'" >&2
+      echo "omarchy-settings-gpu-mux: set requires 'hybrid' or 'discrete'" >&2
       return 1
       ;;
   esac
   if ! mux_discover; then
-    echo "ryoku-gpu-mux: no GPU MUX control on this machine; cannot set mode" >&2
+    echo "omarchy-settings-gpu-mux: no GPU MUX control on this machine; cannot set mode" >&2
     return 1
   fi
   local cur val
   cur="$(mux_mode)"
   if [[ $cur == "$target" ]]; then
-    echo "ryoku-gpu-mux: already in $target mode; nothing to do"
+    echo "omarchy-settings-gpu-mux: already in $target mode; nothing to do"
     return 0
   fi
   val="$(mode_to_int "$target")"
   if ! mux_write "$val"; then
-    echo "ryoku-gpu-mux: failed to write MUX mode to $_mux_value_file" >&2
+    echo "omarchy-settings-gpu-mux: failed to write MUX mode to $_mux_value_file" >&2
     return 1
   fi
-  echo "ryoku-gpu-mux: set GPU MUX to $target (was $cur)."
+  echo "omarchy-settings-gpu-mux: set GPU MUX to $target (was $cur)."
   echo "  REBOOT REQUIRED: the firmware re-routes the internal panel to the"
   echo "  selected GPU at POST, so the change only takes effect after a reboot."
 }
 
 usage() {
   cat <<'USAGE'
-Usage: ryoku-gpu-mux <command>
+Usage: omarchy-settings-gpu-mux <command>
 
 Report and switch the ASUS hardware GPU MUX (which GPU drives the internal
 panel). The MUX, not AQ_DRM_DEVICES, decides whether the dGPU can ever sleep:
@@ -319,7 +319,7 @@ case "${1:-status}" in
   capable) cmd_capable ;;
   -h | --help | help) usage ;;
   *)
-    echo "ryoku-gpu-mux: unknown command: $1" >&2
+    echo "omarchy-settings-gpu-mux: unknown command: $1" >&2
     usage >&2
     exit 1
     ;;

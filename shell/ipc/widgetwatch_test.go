@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 func TestParsePerfFlag(t *testing.T) {

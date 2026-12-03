@@ -13,14 +13,14 @@
 #include "shader.hpp"
 #include "transformer.hpp"
 
-namespace ryoku::decor
+namespace omarchy::decor
 {
 namespace
 {
 // Below TRANSFORMER_2D, so the decor sits closest to the surface and wobbly,
 // animations and every other transformer move the decorated result.
 constexpr int transformer_order = 0;
-const std::string transformer_name = "ryoku-decor";
+const std::string transformer_name = "omarchy-settings-decor";
 
 struct tracked_view_t
 {
@@ -86,7 +86,7 @@ class plugin_t : public wf::plugin_interface_t
     }
 
   private:
-    wf::view_matcher_t ignored_views{"ryoku-decor/ignore_views"};
+    wf::view_matcher_t ignored_views{"omarchy-settings-decor/ignore_views"};
     option_state_t options;
     decoration_shader_t shader;
     bool gles_renderer = false;
@@ -235,4 +235,4 @@ class plugin_t : public wf::plugin_interface_t
 };
 }
 
-DECLARE_WAYFIRE_PLUGIN(ryoku::decor::plugin_t);
+DECLARE_WAYFIRE_PLUGIN(omarchy::decor::plugin_t);

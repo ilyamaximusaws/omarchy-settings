@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // A focus frame warms the cache; a focus frame with an empty output clears it.

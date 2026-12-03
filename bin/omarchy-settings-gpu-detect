@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# ryoku-gpu-detect: DRM GPU detection helpers, sourced by ryoku-gpu.
+# omarchy-settings-gpu-detect: DRM GPU detection helpers, sourced by omarchy-settings-gpu.
 #
-# Functions only; sourced and driven by ryoku-gpu. Split out so the detector
+# Functions only; sourced and driven by omarchy-settings-gpu. Split out so the detector
 # can run against a fake /sys tree (the tests) without dragging in the config
 # writers.
 #
@@ -10,7 +10,7 @@
 #   gpu_records   one strength-sorted TSV row per real DRM GPU
 #   classify      label a GPU egpu | discrete | integrated, assign a weight
 #   analyze       roll gpu_records into ordered slot/class arrays + counts
-#   is_desktop    desktop vs laptop (delegates to ryoku-hw-laptop)
+#   is_desktop    desktop vs laptop (delegates to omarchy-settings-hw-laptop)
 #
 # Optional host tools: lspci (model names), nvidia-smi (NVIDIA VRAM size).
 # Both only sharpen the display; ranking works without them since NVIDIA is
@@ -18,9 +18,9 @@
 
 # Override seams: every device path can be redirected so the detector runs
 # against a fake DRM tree (used by the tests).
-DRM_ROOT="${RYOKU_GPU_DRM_ROOT:-/sys/class/drm}"
-DRI_DIR="${RYOKU_GPU_DRI_DIR:-/dev/dri}"
-SYMLINK_PREFIX="ryoku-gpu-"
+DRM_ROOT="${OMARCHY_SETTINGS_GPU_DRM_ROOT:-/sys/class/drm}"
+DRI_DIR="${OMARCHY_SETTINGS_GPU_DRI_DIR:-/dev/dri}"
+SYMLINK_PREFIX="omarchy-settings-gpu-"
 
 # Fallback VRAM threshold for a discrete card to outrank an integrated one,
 # used only when the UMA tell below isn't available.
@@ -54,7 +54,7 @@ hw_probe_ok() {
 # stalls the whole detector and the Hub GPU page that waits on it. The probes run
 # in parallel (one window for every GPU), so this can be generous; raise it for a
 # slow cold GPU, lower it to fail faster.
-HW_PROBE_TIMEOUT="${RYOKU_GPU_PROBE_TIMEOUT:-8}"
+HW_PROBE_TIMEOUT="${OMARCHY_SETTINGS_GPU_PROBE_TIMEOUT:-8}"
 
 hw_run() {
   # Run an optional host tool (nvidia-smi, lspci) under a hard timeout so a hung
@@ -261,30 +261,30 @@ analyze() {
 is_laptop() {
   # Prefer the shared hardware helper when installed; keep the inline path
   # for tests and partial checkouts that only have the GPU detector.
-  if command -v ryoku-hw-laptop >/dev/null 2>&1; then
-    ryoku-hw-laptop is-laptop && return 0
+  if command -v omarchy-settings-hw-laptop >/dev/null 2>&1; then
+    omarchy-settings-hw-laptop is-laptop && return 0
     return 1
   fi
 
   local detect_dir
   detect_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  if [[ -x $detect_dir/../power/ryoku-hw-laptop ]]; then
-    "$detect_dir/../power/ryoku-hw-laptop" is-laptop && return 0
+  if [[ -x $detect_dir/../power/omarchy-settings-hw-laptop ]]; then
+    "$detect_dir/../power/omarchy-settings-hw-laptop" is-laptop && return 0
     return 1
   fi
 
-  case "${RYOKU_ASSUME_LAPTOP:-}" in
+  case "${OMARCHY_SETTINGS_ASSUME_LAPTOP:-}" in
     1) return 0 ;;
     0) return 1 ;;
   esac
-  local chassis_file="${RYOKU_CHASSIS_TYPE_FILE:-/sys/class/dmi/id/chassis_type}"
+  local chassis_file="${OMARCHY_SETTINGS_CHASSIS_TYPE_FILE:-/sys/class/dmi/id/chassis_type}"
   if [[ -r $chassis_file ]]; then
     case "$(<"$chassis_file")" in
       8 | 9 | 10 | 11 | 14 | 30 | 31 | 32) return 0 ;;
       3 | 4 | 5 | 6 | 7 | 13 | 23 | 24 | 25) return 1 ;;
     esac
   fi
-  local ps_dir="${RYOKU_POWER_SUPPLY_DIR:-/sys/class/power_supply}"
+  local ps_dir="${OMARCHY_SETTINGS_POWER_SUPPLY_DIR:-/sys/class/power_supply}"
   local ps
   for ps in "$ps_dir"/BAT*; do
     [[ -e $ps ]] || continue
@@ -301,24 +301,24 @@ is_laptop() {
 is_desktop() {
   # Chassis tell, kept for reporting. The render-pin policy no longer gates on
   # it: GPU work belongs on the strongest GPU on laptops too (see beneficial()).
-  # RYOKU_GPU_FORCE=1 treats a laptop as a desktop; RYOKU_GPU_ASSUME_DESKTOP
+  # OMARCHY_SETTINGS_GPU_FORCE=1 treats a laptop as a desktop; OMARCHY_SETTINGS_GPU_ASSUME_DESKTOP
   # overrides the chassis probe for tests.
-  case "${RYOKU_GPU_ASSUME_DESKTOP:-}" in
+  case "${OMARCHY_SETTINGS_GPU_ASSUME_DESKTOP:-}" in
     1) return 0 ;;
     0) return 1 ;;
   esac
-  [[ ${RYOKU_GPU_FORCE:-0} == "1" ]] && return 0
+  [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} == "1" ]] && return 0
   ! is_laptop
 }
 
-# shellcheck disable=SC2120 # ryoku-gpu passes the pin file; callers here use the default
+# shellcheck disable=SC2120 # omarchy-settings-gpu passes the pin file; callers here use the default
 gpu_mode_choice() {
   # The graphics mode the user last chose, stamped into the pin file itself by
-  # `ryoku-gpu mode` as `-- ryoku-gpu-mode: <m>`, so there is no second state
+  # `omarchy-settings-gpu mode` as `-- omarchy-settings-gpu-mode: <m>`, so there is no second state
   # to keep in sync. Empty when nobody ever chose: the default policy decides.
   local dest="${1:-${GPU_CONF_DEFAULT:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/gpu.lua}}"
   [[ -r $dest ]] || return 0
-  sed -n 's/^-- ryoku-gpu-mode: //p' "$dest" | head -n1
+  sed -n 's/^-- omarchy-settings-gpu-mode: //p' "$dest" | head -n1
 }
 
 internal_panel_slot() {
@@ -394,8 +394,8 @@ external_route() {
 beneficial() {
   # Aquamarine can lose an internal panel after cross-GPU commits.
   (( _ngpu >= 2 )) || return 1
-  [[ ${RYOKU_GPU_FORCE:-0} == "1" ]] && return 0
-  local mode="${RYOKU_GPU_MODE_SET:-$(gpu_mode_choice)}"
+  [[ ${OMARCHY_SETTINGS_GPU_FORCE:-0} == "1" ]] && return 0
+  local mode="${OMARCHY_SETTINGS_GPU_MODE_SET:-$(gpu_mode_choice)}"
   case "$mode" in
     hybrid | passthrough) return 1 ;;
   esac

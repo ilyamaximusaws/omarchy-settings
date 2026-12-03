@@ -292,7 +292,7 @@ type mouseSettings struct {
 }
 
 func mouseSettingsPath() string {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return ""
 	}
@@ -490,12 +490,12 @@ func inspectMouseInput(base, node, real, virtualPrefix string) (mouseInputCandid
 		return mouseInputCandidate{}, false
 	}
 	name := readMouseSysText(filepath.Join(base, "device", "name"))
-	isTestVirtual := os.Getenv("RYOKU_MOUSE_TEST_VIRTUAL") == "1" &&
-		strings.HasPrefix(name, "Ryoku Test Mouse ")
+	isTestVirtual := os.Getenv("OMARCHY_SETTINGS_MOUSE_TEST_VIRTUAL") == "1" &&
+		strings.HasPrefix(name, "Omarchy Settings Test Mouse ")
 	if strings.HasPrefix(real, virtualPrefix) && !isTestVirtual {
 		return mouseInputCandidate{}, false
 	}
-	if strings.HasPrefix(name, "Ryoku Mouse") {
+	if strings.HasPrefix(name, "Omarchy Settings Mouse") {
 		return mouseInputCandidate{}, false
 	}
 	vendor, product, usbRoot := sysMouseIdentity(real)
@@ -1207,7 +1207,7 @@ func (m *mouseMapManager) run(ctx context.Context) {
 				retries[death.id] = state
 			}
 			if !state.logged {
-				m.logf("ryoku-shell: mouse input unavailable: %s: %v", strings.SplitN(death.id, "\x00", 2)[1], death.err)
+				m.logf("omarchy-settings-shell: mouse input unavailable: %s: %v", strings.SplitN(death.id, "\x00", 2)[1], death.err)
 				state.logged = true
 			}
 			delay := time.Duration(0)
@@ -1472,7 +1472,7 @@ func (m *mouseMapManager) makeClone(dev mouseDevice, iface mouseInterface) (*os.
 	if vendor == 0 || product == 0 {
 		vendor, product = sysMouseIDs(iface.sysDevice)
 	}
-	setup := buildUinputSetup("Ryoku Mouse "+name, vendor, product)
+	setup := buildUinputSetup("Omarchy Settings Mouse "+name, vendor, product)
 	if err := ioctlPointer(uintptr(fd), uiDevSetup, unsafe.Pointer(&setup[0])); err != nil {
 		return fail(err)
 	}

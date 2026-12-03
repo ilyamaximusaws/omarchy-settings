@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // monitorsKdl is the write half of the display seam, and niri rejects the whole

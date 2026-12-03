@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The neutral settings store as Hyprland reads it: the typed override model the
@@ -290,7 +290,7 @@ type BordersPlusPlus struct {
 	Size            int    `json:"size"`
 }
 
-// Hyprgrass drives windows from touchscreen and touchpad gestures; the Ryoku
+// Hyprgrass drives windows from touchscreen and touchpad gestures; the Omarchy Settings
 // look wires the three edge swipes the shell cannot reach on a tablet.
 type Hyprgrass struct {
 	Enabled        bool    `json:"enabled"`
@@ -308,7 +308,7 @@ type Hyprscrolling struct {
 	FollowFocus bool    `json:"followFocus"`
 }
 
-// Keysounds is Ryoku's own plugin.
+// Keysounds is Omarchy Settings's own plugin.
 type Keysounds struct {
 	Enabled bool    `json:"enabled"`
 	Profile string  `json:"profile"`
@@ -564,11 +564,11 @@ func configHome() string {
 	return base
 }
 
-func ryokuConfigDir() string { return filepath.Join(configHome(), "ryoku") }
+func appConfigDir() string { return filepath.Join(configHome(), "omarchy-settings") }
 
 // desktopStorePath is the neutral settings store the Hub writes and the provider
 // reads.
-func desktopStorePath() string { return filepath.Join(ryokuConfigDir(), "desktop.json") }
+func desktopStorePath() string { return filepath.Join(appConfigDir(), "desktop.json") }
 
 func hyprConfigDir() string { return filepath.Join(configHome(), "hypr") }
 
@@ -576,12 +576,12 @@ func hyprConfigDir() string { return filepath.Join(configHome(), "hypr") }
 // lives here so it survives an update as a user edit; writeOverlayLua reflects
 // the same bytes into the live hypr dir so a reload picks them up at once.
 func userEditsHyprDir() string {
-	return filepath.Join(ryokuConfigDir(), "user_edits", "hypr")
+	return filepath.Join(appConfigDir(), "user_edits", "hypr")
 }
 
-func shellStorePath() string { return filepath.Join(ryokuConfigDir(), "shell.json") }
+func shellStorePath() string { return filepath.Join(appConfigDir(), "shell.json") }
 
-func themeStatePath() string { return filepath.Join(ryokuConfigDir(), "theme.json") }
+func themeStatePath() string { return filepath.Join(appConfigDir(), "theme.json") }
 
 // --- theme state ----------------------------------------------------------
 

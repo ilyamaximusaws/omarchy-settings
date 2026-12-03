@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestBuiltinWindowRulesCoverRyokuFloats(t *testing.T) {
+func TestBuiltinWindowRulesCoverOmFloats(t *testing.T) {
 	wantKeys := []string{
 		"system_pavucontrol", "system_network", "system_bluetooth",
 		"system_polkit_kde", "system_portal_gtk", "system_polkit",
@@ -43,18 +43,18 @@ func TestBuiltinWindowRulesCoverRyokuFloats(t *testing.T) {
 		condition string
 		action    string
 	}{
-		"hub":                         {`title is "Ryoku Settings"`, pageFit},
+		"hub":                         {`title is "Omarchy Settings"`, pageFit},
 		"nautilus":                    {`app_id is "org.gnome.Nautilus"`, largeGeometry},
 		"rashin":                      {`title is "Rashin"`, largeGeometry},
-		"phone_tools":                 {`title contains "ryoku-phone-"`, phoneGeometry},
-		"update":                      {`app_id is "dev.ryoku.update"`, largeGeometry},
+		"phone_tools":                 {`title contains "omarchy-settings-phone-"`, phoneGeometry},
+		"update":                      {`app_id is "dev.omarchy.update"`, largeGeometry},
 		"ryovm":                       {`title is "ryovm"`, largeGeometry},
-		"ryoport_ssh":                 {`app_id is "dev.ryoku.ryoport_ssh"`, compactGeometry},
+		"ryoport_ssh":                 {`app_id is "dev.omarchy.ryoport_ssh"`, compactGeometry},
 		"ryostore_app":                {`app_id is "ryostore"`, mediumGeometry},
 		"picture_in_picture":          {`title contains "Picture-in-Picture"`, ""},
 		"picture_in_picture_chromium": {`title contains "Picture in picture"`, ""},
-		"rashin_setup":                {`app_id is "ryoku-rashin-setup"`, mediumGeometry},
-		"welcome":                     {`title is "Welcome to Ryoku"`, largeGeometry},
+		"rashin_setup":                {`app_id is "omarchy-settings-rashin-setup"`, mediumGeometry},
+		"welcome":                     {`title is "Welcome to Omarchy Settings"`, largeGeometry},
 		"ryotunes_qml":                {`app_id is "org.quickshell" & title is "Ryotunes"`, ""},
 		"chromium_sharebar":           {`app_id is "" & title contains "is sharing"`, "assign_workspace 4 1"},
 	}
@@ -93,14 +93,14 @@ func TestBuiltinGeometryAndUserRulesCompose(t *testing.T) {
 			continue
 		}
 		want := "on created if " + r.condition + " then " + r.action
-		if got, ok := doc.get("window-rules", "ryoku_builtin_"+r.key); !ok || got != want {
+		if got, ok := doc.get("window-rules", "om_builtin_"+r.key); !ok || got != want {
 			t.Errorf("built-in rule %s = %q, %v; want %q", r.key, got, ok, want)
 		}
 	}
-	if got, _ := doc.get("window-rules", "ryoku_rule_0"); got != `on created if app_id is "kitty" then maximize` {
+	if got, _ := doc.get("window-rules", "om_rule_0"); got != `on created if app_id is "kitty" then maximize` {
 		t.Errorf("store window rule was lost behind built-ins: %q", got)
 	}
-	if got, _ := doc.get("window-rules", "ryoku_builtin_hub"); got != `on created if title is "Ryoku Settings" then maximize` {
+	if got, _ := doc.get("window-rules", "om_builtin_hub"); got != `on created if title is "Omarchy Settings" then maximize` {
 		t.Errorf("Hub rule = %q", got)
 	}
 }
@@ -109,7 +109,7 @@ func TestSettingsWindowCustomRuleAndWorkAreaRect(t *testing.T) {
 	s := defaultStore()
 	s.Wayfire.SettingsWindow = SettingsWindow{Mode: "custom", Width: 0.5, Height: 0.5}
 	doc := genWindowRules(s)
-	if got, _ := doc.get("window-rules", "ryoku_builtin_hub"); got != `on created if title is "Ryoku Settings" then set geometry_ppt 25 25 50 50` {
+	if got, _ := doc.get("window-rules", "om_builtin_hub"); got != `on created if title is "Omarchy Settings" then set geometry_ppt 25 25 50 50` {
 		t.Fatalf("custom Hub rule = %q", got)
 	}
 

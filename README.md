@@ -1,6 +1,6 @@
 # Omarchy Settings
 
-Единый нативный центр управления **Omarchy** на базе Quickshell + Go (`ryoku-hub`, `ryoku-wm-hyprland`, `omagen`), адаптированный под архитектуру Omarchy (`~/.config/omarchy/shell.json`, Lua-конфиги Hyprland `~/.config/hypr/*.lua`, `omarchy-theme-set`, плагины шелла).
+Единый нативный центр управления **Omarchy** на базе Quickshell + Go (`omarchy-settings-hub`, `omarchy-settings-wm-hyprland`, `omagen`), адаптированный под архитектуру Omarchy (`~/.config/omarchy/shell.json`, Lua-конфиги Hyprland `~/.config/hypr/*.lua`, `omarchy-theme-set`, плагины шелла).
 
 Не висит в фоне (**0 МБ RAM в простое**): запускается по требованию (`Super + ,` или из меню приложений) и полностью выгружается при закрытии окна.
 
@@ -33,7 +33,7 @@
    - Настройки **Tmux**, **Neovim**, фоновых агентов и пользовательских systemd-юнитов, шрифтов (`omarchy font`), масштаба текста, ночного света (`hyprsunset`), таймеров сна/блокировки (`hypridle`) и Compose-клавиш.
 
 5. **Окна, Обводка, Анимации и Ввод Hyprland (`Desktop`, `Windows`, `Animations`, `Input`, `Keybinds`, `Displays`)**:
-   - **Zero-diff оверлей**: в `~/.config/hypr/settings.lua` записываются **только** те параметры, которые пользователь явно изменил относительно базовой конфигурации Omarchy (`~/.local/state/ryoku/omarchy-baseline.json`).
+   - **Zero-diff оверлей**: в `~/.config/hypr/settings.lua` записываются **только** те параметры, которые пользователь явно изменил относительно базовой конфигурации Omarchy (`~/.local/state/omarchy/omarchy-baseline.json`).
    - Полная поддержка пружинных (`spring:*`, включая `softSpring`) и кривых Безье (`bezier`) анимаций Lua-движка Hyprland.
    - Настройка обводки окон (`Border width`, `Follow the wallpaper` для синхронизации с темой Omarchy или кастомные цвета активной/неактивной рамки и вращающийся градиент).
    - Сохранение нативных настроек курсора (`cursor:hide_on_key_press = true`) и раскладки клавиатуры из `~/.config/hypr/input.lua` и `bindings.lua`.
@@ -61,10 +61,10 @@ chmod +x install.sh uninstall.sh
 ```
 
 Скрипт `install.sh` автоматически:
-1. Компилирует из Go-исходников бинарники `ryoku-hub`, `ryoku-wm-hyprland`, `ryoku-shell` и `omagen` в `~/.local/bin/`.
+1. Компилирует из Go-исходников бинарники `omarchy-settings-hub`, `omarchy-settings-wm-hyprland`, `omarchy-settings-shell` и `omagen` в `~/.local/bin/`.
 2. Устанавливает QML-интерфейс в `~/.config/quickshell/hub/` и библиотеку управления в `~/.local/share/omarchy-settings/control/`.
 3. Устанавливает CLI-инструменты (`omarchy-settings`, `omarchy-control-ctl`, `omarchy-plugins-ctl`, `omarchy-theme-generate`, `omarchy-wallpapers-online`, `omarchy-settings-test`) в `~/.local/bin/`.
-4. Устанавливает хуки автоматической синхронизации палитры и шрифтов в `~/.config/omarchy/hooks/{theme-set.d,font-set.d,post-update.d}/` и ярлык приложения в `~/.local/share/applications/ryoku-hub.desktop`.
+4. Устанавливает хуки автоматической синхронизации палитры и шрифтов в `~/.config/omarchy/hooks/{theme-set.d,font-set.d,post-update.d}/` и ярлык приложения в `~/.local/share/applications/omarchy-settings-hub.desktop`.
 
 ### 3. Горячая клавиша в Hyprland (`Super + ,`)
 

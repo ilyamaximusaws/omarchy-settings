@@ -12,10 +12,10 @@ import (
 )
 
 func TestInstallCancelHelper(t *testing.T) {
-	if os.Getenv("RYOKU_CANCEL_HELPER") != "1" {
+	if os.Getenv("OMARCHY_SETTINGS_CANCEL_HELPER") != "1" {
 		return
 	}
-	cmd := exec.Command("sh", "-c", `trap '' TERM; sh -c 'trap "" TERM; echo $$ > "$RYOKU_CHILD_PID"; while :; do sleep 1; done' & wait`)
+	cmd := exec.Command("sh", "-c", `trap '' TERM; sh -c 'trap "" TERM; echo $$ > "$OMARCHY_SETTINGS_CHILD_PID"; while :; do sleep 1; done' & wait`)
 	if err := runCancelableInstall(cmd); err == nil {
 		os.Exit(3)
 	}
@@ -25,7 +25,7 @@ func TestInstallCancelHelper(t *testing.T) {
 func TestInstallCancellationStopsDescendants(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "child.pid")
 	cmd := exec.Command(os.Args[0], "-test.run=^TestInstallCancelHelper$")
-	cmd.Env = append(os.Environ(), "RYOKU_CANCEL_HELPER=1", "RYOKU_CHILD_PID="+marker)
+	cmd.Env = append(os.Environ(), "OMARCHY_SETTINGS_CANCEL_HELPER=1", "OMARCHY_SETTINGS_CHILD_PID="+marker)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

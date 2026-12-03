@@ -17,7 +17,7 @@ import (
 )
 
 // rice = a named, versioned look document for the whole desktop. it captures a
-// curated view of the four user-owned stores under ~/.config/ryoku (hypr.json,
+// curated view of the four user-owned stores under ~/.config/omarchy (hypr.json,
 // shell.json, theme.json, launcher.json) plus assets (wallpaper, launcher hero,
 // cursor, fonts), so a whole desktop look can be saved, applied, shared, and
 // reverted in one click. see docs/superpowers/specs (local).
@@ -63,33 +63,53 @@ type Rice struct {
 	Layers      map[string]json.RawMessage `json:"layers,omitempty"`
 }
 
-func ryokuConfigDir() string {
+// omarchyConfigDir is ~/.config/omarchy, omarchy-shell's own directory. This
+// app reads shell.json from it and never writes there: the file belongs to
+// omarchy-shell and omacontrol is its writer.
+func omarchyConfigDir() string {
 	base := os.Getenv("XDG_CONFIG_HOME")
 	if base == "" {
 		base = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	return filepath.Join(base, "ryoku")
+	return filepath.Join(base, "omarchy")
 }
 
-func ricesDir() string { return filepath.Join(ryokuConfigDir(), "rices") }
+// omarchyOwnsShellJSON reports an Omarchy session: ~/.config/omarchy/shell.json
+// is omarchy-shell's file there, and omacontrol is the only writer.
+func omarchyOwnsShellJSON() bool {
+	_, err := os.Stat("/usr/share/omarchy/shell/shell.qml")
+	return err == nil
+}
+
+// appConfigDir is this app's private data directory. Rices, desktop drafts and
+// the other stores are not Omarchy settings, so they never land in omarchy/.
+func appConfigDir() string {
+	base := os.Getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		base = filepath.Join(os.Getenv("HOME"), ".config")
+	}
+	return filepath.Join(base, "omarchy-settings")
+}
+
+func ricesDir() string { return filepath.Join(appConfigDir(), "rices") }
 
 func systemRicesDir() string {
-	if dir := os.Getenv("RYOKU_SYSTEM_RICES_DIR"); dir != "" {
+	if dir := os.Getenv("OMARCHY_SETTINGS_SYSTEM_RICES_DIR"); dir != "" {
 		return dir
 	}
-	return "/usr/share/ryoku/rices"
+	return "/usr/share/omarchy/rices"
 }
 
-func shellStorePath() string      { return filepath.Join(ryokuConfigDir(), "shell.json") }
-func launcherStorePath() string   { return filepath.Join(ryokuConfigDir(), "launcher.json") }
-func widgetsStorePath() string    { return filepath.Join(ryokuConfigDir(), "widgets.json") }
-func visualizerStorePath() string { return filepath.Join(ryokuConfigDir(), "visualizer.json") }
-func decorStorePath() string      { return filepath.Join(ryokuConfigDir(), "decor.json") }
-func brandStorePath() string      { return filepath.Join(ryokuConfigDir(), "brand.json") }
-func ryogamiStorePath() string    { return filepath.Join(ryokuConfigDir(), "ryogami.json") }
-func pluginsStorePath() string    { return filepath.Join(ryokuConfigDir(), "plugins.json") }
-func stageStorePath() string      { return filepath.Join(ryokuConfigDir(), "stage.json") }
-func matugenStorePath() string    { return filepath.Join(ryokuConfigDir(), "matugen.json") }
+func shellStorePath() string      { return filepath.Join(omarchyConfigDir(), "shell.json") }
+func launcherStorePath() string   { return filepath.Join(appConfigDir(), "launcher.json") }
+func widgetsStorePath() string    { return filepath.Join(appConfigDir(), "widgets.json") }
+func visualizerStorePath() string { return filepath.Join(appConfigDir(), "visualizer.json") }
+func decorStorePath() string      { return filepath.Join(appConfigDir(), "decor.json") }
+func brandStorePath() string      { return filepath.Join(appConfigDir(), "brand.json") }
+func ryogamiStorePath() string    { return filepath.Join(appConfigDir(), "ryogami.json") }
+func pluginsStorePath() string    { return filepath.Join(appConfigDir(), "plugins.json") }
+func stageStorePath() string      { return filepath.Join(appConfigDir(), "stage.json") }
+func matugenStorePath() string    { return filepath.Join(appConfigDir(), "matugen.json") }
 func ricePath(slug string) string {
 	return filepath.Join(ricesDir(), slug, "rice.json")
 }
@@ -375,10 +395,10 @@ func currentUser() string {
 	return ""
 }
 
-// ryokuVersion is the running Ryoku base version (the createdWith tag). Best
-// effort: an empty string when the ryoku CLI is not on PATH (e.g. tests).
-func ryokuVersion() string {
-	out, err := exec.Command("ryoku", "version").Output()
+// settingsVersion is the running Omarchy Settings base version (the createdWith tag). Best
+// effort: an empty string when the omarchy CLI is not on PATH (e.g. tests).
+func settingsVersion() string {
+	out, err := exec.Command("omarchy", "version").Output()
 	if err != nil {
 		return ""
 	}
@@ -452,7 +472,7 @@ func stateHome() string {
 }
 
 func recordedWallpaper() string {
-	b, err := os.ReadFile(filepath.Join(stateHome(), "ryoku-wallpaper"))
+	b, err := os.ReadFile(filepath.Join(stateHome(), "omarchy-settings-wallpaper"))
 	if err != nil {
 		return ""
 	}
@@ -550,7 +570,7 @@ func liveWallDir() string { return filepath.Join(os.Getenv("HOME"), "Pictures", 
 // from the same per-video ryowalls tune the shell samples its palette at, so
 // the rice preview shows the frame the user actually tuned the look around.
 func previewFrameOffset(video string) string {
-	b, err := os.ReadFile(filepath.Join(stateHome(), "ryoku-ryowalls.json"))
+	b, err := os.ReadFile(filepath.Join(stateHome(), "omarchy-settings-ryowalls.json"))
 	if err != nil {
 		return "1"
 	}
@@ -614,7 +634,7 @@ func bundleDecorAssets(dir string, decor map[string]any) {
 // the live desktop). a missing or invalid asset clears the picture; the decor
 // still applies.
 func rehydrateDecorAssets(riceDir, slug string, decor map[string]any) {
-	out := filepath.Join(ryokuConfigDir(), "rice-assets", slug)
+	out := filepath.Join(appConfigDir(), "rice-assets", slug)
 	for _, v := range decor {
 		ent, ok := v.(map[string]any)
 		if !ok {
@@ -643,7 +663,7 @@ func rehydrateRiceAsset(riceDir, slug, ref string) (string, bool) {
 		return "", false
 	}
 	name := strings.TrimPrefix(ref, "rice://")
-	dst := filepath.Join(ryokuConfigDir(), "rice-assets", slug, name)
+	dst := filepath.Join(appConfigDir(), "rice-assets", slug, name)
 	if validAssetName(name) && isFile(filepath.Join(riceDir, name)) &&
 		copyFile(filepath.Join(riceDir, name), dst) == nil {
 		return dst, true
@@ -696,7 +716,7 @@ func captureRice(name string, layers []string) (Rice, error) {
 		Slug:        slug,
 		Name:        strings.TrimSpace(name),
 		Author:      currentUser(),
-		CreatedWith: ryokuVersion(),
+		CreatedWith: settingsVersion(),
 		Look: map[string]map[string]any{
 			"hypr":       pick(hy, riceWindowLook),
 			"shell":      omit(readJSONMap(shellStorePath()), riceShellOmit),
@@ -774,7 +794,7 @@ func captureRice(name string, layers []string) (Rice, error) {
 		// live (video) wall.
 		writeRicePreview(dir, wp)
 	} else if recorded := recordedWallpaper(); recorded != "" {
-		fmt.Fprintf(os.Stderr, "ryoku-hub: rice capture: wallpaper %q is missing and no Ryogami replacement was found\n", recorded)
+		fmt.Fprintf(os.Stderr, "omarchy-settings-hub: rice capture: wallpaper %q is missing and no Ryogami replacement was found\n", recorded)
 	}
 	if hero := launcherHero(); isFile(hero) {
 		asset := "hero" + filepath.Ext(hero)
@@ -783,7 +803,7 @@ func captureRice(name string, layers []string) (Rice, error) {
 		}
 	}
 	if r.Color.Mode == "fixed" {
-		if copyFile(filepath.Join(ryokuCacheDir(), "colors.json"), filepath.Join(dir, "palette.json")) != nil {
+		if copyFile(filepath.Join(settingsCacheDir(), "colors.json"), filepath.Join(dir, "palette.json")) != nil {
 			r.Color.Mode = "wallpaper" // no cached palette: follow the wallpaper instead
 			r.Color.Palette = ""
 		}
@@ -912,7 +932,7 @@ var backupStores = []string{
 func snapshotStores(slot string) error {
 	dir := filepath.Join(ricesDir(), slot)
 	for _, f := range backupStores {
-		src := filepath.Join(ryokuConfigDir(), f)
+		src := filepath.Join(appConfigDir(), f)
 		if !isFile(src) {
 			continue
 		}
@@ -923,7 +943,7 @@ func snapshotStores(slot string) error {
 	if wp := currentWallpaper(); wp != "" {
 		_ = atomicWrite(filepath.Join(dir, "wallpaper.path"), []byte(wp), 0o644)
 	}
-	// the fastfetch readout and the qylock skin live outside ~/.config/ryoku, so
+	// the fastfetch readout and the qylock skin live outside ~/.config/omarchy, so
 	// snapshot them explicitly to keep a revert whole.
 	if isFile(fastfetchConfigPath()) {
 		_ = copyFile(fastfetchConfigPath(), filepath.Join(dir, "fastfetch.jsonc"))
@@ -953,7 +973,7 @@ func restoreRice(slot string) error {
 		if !isFile(src) {
 			continue
 		}
-		if err := copyFile(src, filepath.Join(ryokuConfigDir(), f)); err != nil {
+		if err := copyFile(src, filepath.Join(appConfigDir(), f)); err != nil {
 			return err
 		}
 		restored = true
@@ -1134,8 +1154,13 @@ func applyRice(slug string, layers []string) error {
 			}
 		}
 	}
-	if err := overlayStore(shellStorePath(), r.Look["shell"], nil); err != nil {
-		return fmt.Errorf("apply shell look: %w", err)
+	// shell.json belongs to omarchy-shell in an Omarchy session: applying a
+	// rice's shell look there would plant this app's schema in its file, so the
+	// layer is skipped rather than written.
+	if !omarchyOwnsShellJSON() {
+		if err := overlayStore(shellStorePath(), r.Look["shell"], nil); err != nil {
+			return fmt.Errorf("apply shell look: %w", err)
+		}
 	}
 	if err := overlayStore(launcherStorePath(), r.Look["launcher"], nil); err != nil {
 		return fmt.Errorf("apply launcher look: %w", err)
@@ -1245,7 +1270,7 @@ func applyRice(slug string, layers []string) error {
 		saveThemeState(st)
 	}
 	if r.Assets.Hero != "" {
-		dst := filepath.Join(ryokuConfigDir(), "rice-hero"+filepath.Ext(r.Assets.Hero))
+		dst := filepath.Join(appConfigDir(), "rice-hero"+filepath.Ext(r.Assets.Hero))
 		if copyFile(filepath.Join(dir, r.Assets.Hero), dst) == nil {
 			setLauncherHero(dst)
 		}
@@ -1310,8 +1335,8 @@ func setActiveRice(slug string) { _ = atomicWrite(activePath(), []byte(slug), 0o
 
 // reapplyRiceEmblem lands the active rice's fastfetch emblem again when the
 // readout is back on the shipped brand mark. Boxes riced before applyRice used
-// the user-owned ryoku-logo path had the rice's emblem copied over the shipped
-// fastfetch-emblem.png, which every update re-laid; `ryoku doctor` calls this
+// the user-owned omarchy-settings-logo path had the rice's emblem copied over the shipped
+// fastfetch-emblem.png, which every update re-laid; `omarchy doctor` calls this
 // so one update after the fix restores the rice's logo. A logo the user imported
 // themselves (any other source) is never touched. Returns the stored source, or
 // "" when nothing needed doing.
@@ -1333,7 +1358,7 @@ func reapplyRiceEmblem() (string, error) {
 // --- the UI-facing list ----------------------------------------------------
 
 // riceListEntry is a rice plus the fields the Rices tab needs: compatibility
-// against the running Ryoku, whether it is the applied rice, a preview URL,
+// against the running Omarchy Settings, whether it is the applied rice, a preview URL,
 // and whether its wallpaper is a live (video) wall.
 type riceListEntry struct {
 	Rice
@@ -1348,7 +1373,7 @@ func listRiceEntries() []riceListEntry {
 	out := []riceListEntry{}
 	for _, r := range listRices() {
 		e := riceListEntry{
-			Rice: r, Compat: compat.Rice(r.CreatedWith, ryokuVersion()), Active: r.Slug == active,
+			Rice: r, Compat: compat.Rice(r.CreatedWith, settingsVersion()), Active: r.Slug == active,
 			Live: isVideo(r.Assets.Wallpaper),
 		}
 		_, dir, _ := loadRice(r.Slug)
@@ -1412,7 +1437,7 @@ func homeRel(p string) string {
 // and the outputs regenerated from them) plus the assets it carries, each
 // flagged by whether the rice actually provides it.
 func riceTouches(r Rice, dir string) []riceTouch {
-	cfg := ryokuConfigDir()
+	cfg := appConfigDir()
 	touches := []riceTouch{
 		{homeRel(filepath.Join(cfg, "hypr.json")), "config", "window", "Windows: decoration and motion", len(r.Look["hypr"]) > 0},
 		{homeRel(filepath.Join(cfg, "shell.json")), "config", "widgets", "Shell: every bar style and its widgets", len(r.Look["shell"]) > 0},
@@ -1430,7 +1455,7 @@ func riceTouches(r Rice, dir string) []riceTouch {
 	}
 	if r.Color.Mode == "fixed" {
 		touches = append(touches,
-			riceTouch{homeRel(filepath.Join(ryokuCacheDir(), "colors.json")), "output", "refresh", "Colour palette (ryoku cache)", true},
+			riceTouch{homeRel(filepath.Join(settingsCacheDir(), "colors.json")), "output", "refresh", "Colour palette (omarchy cache)", true},
 			riceTouch{homeRel(kittyThemePath()), "output", "terminal", "kitty colours", true},
 		)
 	}
@@ -1571,7 +1596,7 @@ func exportReadme(r Rice) string {
 		name = r.Slug
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Ryoku rice: %s\n", name)
+	fmt.Fprintf(&b, "Omarchy Settings rice: %s\n", name)
 	if r.Author != "" {
 		fmt.Fprintf(&b, "By %s\n", r.Author)
 	}
@@ -1597,7 +1622,7 @@ func exportReadme(r Rice) string {
 	if len(r.Look["decor"]) > 0 {
 		b.WriteString("  decor-*      the desktop decors' pictures\n")
 	}
-	fmt.Fprintf(&b, "\nDrop this folder into ~/.config/ryoku/rices/ and apply it from\nthe Ryogami picker's Rices tab, or `ryoku-hub rice apply %s`.\n", r.Slug)
+	fmt.Fprintf(&b, "\nDrop this folder into ~/.config/omarchy/rices/ and apply it from\nthe Ryogami picker's Rices tab, or `omarchy-settings-hub rice apply %s`.\n", r.Slug)
 	return b.String()
 }
 

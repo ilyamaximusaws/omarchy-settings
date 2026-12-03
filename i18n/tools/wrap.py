@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AST-based i18n wrapper for Ryoku QML (tree-sitter-qmljs).
+"""AST-based i18n wrapper for Omarchy Settings QML (tree-sitter-qmljs).
 
 Wraps user-facing string literals and data-model display fields in I18n.tr(...)
 so a page translates. Works on the QML AST, not regex:
@@ -11,7 +11,7 @@ so a page translates. Works on the QML AST, not regex:
   - a literal that is also compared elsewhere in the file (`x === "Apps"`) is
     skipped, so display/value coupling (tabs, chips) is never broken;
   - already-wrapped strings are inside a call, so a rerun is idempotent;
-  - an existing aliased Ryoku singleton import is reused.
+  - an existing aliased Omarchy Settings singleton import is reused.
 
   python3 wrap.py --dry-run <files...>
   python3 wrap.py <files...>
@@ -81,7 +81,7 @@ def is_brand(s):
 # name, a key's engraving, and a unit or column head whose "translation" would
 # be wrong in every locale. Kept in step with sync.py's VERBATIM, which stops
 # the same strings reaching the catalog from Go and shell.
-VERBATIM = {"RYOKU", "Ryoku", "ryoku", "Shima", "Tailscale", "Inter",
+VERBATIM = {"RYOKU", "Omarchy Settings", "omarchy", "Shima", "Tailscale", "Inter",
             "Inter Display", "Super", "SUPER", "Shift", "Ctrl", "Alt", "Meta",
             "Hyper", "Enter", "Esc", "Tab", "Fn", "AM", "PM", "Aa", "Aa.",
             "Aa 0123", "Abc", "MON  09", "GB", "MB", "KB", "TB", "KiB",
@@ -235,7 +235,7 @@ def collect(src, text):
 
 
 SINGLETON_IMPORT = re.compile(
-    r"(?m)^\s*import\s+Ryoku\.Ui\.Singletons(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*$")
+    r"(?m)^\s*import\s+Omarchy Settings\.Ui\.Singletons(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*$")
 
 
 def translation_call(text):
@@ -252,7 +252,7 @@ def has_import(text):
 def add_import(text):
     lines = text.split("\n")
     last = max((i for i, ln in enumerate(lines) if ln.strip().startswith("import ")), default=0)
-    lines.insert(last + 1, "import Ryoku.Ui.Singletons")
+    lines.insert(last + 1, "import Omarchy Settings.Ui.Singletons")
     return "\n".join(lines)
 
 

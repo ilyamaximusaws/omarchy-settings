@@ -1,4 +1,4 @@
-module ryoku-shell
+module omarchy-settings-shell
 
 go 1.26
 
@@ -8,6 +8,6 @@ require github.com/godbus/dbus/v5 v5.2.2
 
 require golang.org/x/sys v0.27.0
 
-require ryoku-wm v0.0.0
+require omarchysettings.wm v0.0.0
 
-replace ryoku-wm => ../../wm
+replace omarchysettings.wm => ../../wm

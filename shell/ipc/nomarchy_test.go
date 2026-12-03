@@ -8,7 +8,7 @@ import (
 
 func TestSetNomarchyActiveWithoutAssets(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	t.Setenv("RYOKU_NOMARCHY_SOURCE", filepath.Join(t.TempDir(), "missing"))
+	t.Setenv("OMARCHY_SETTINGS_NOMARCHY_SOURCE", filepath.Join(t.TempDir(), "missing"))
 	oldSystem := nomarchySystemSource
 	nomarchySystemSource = filepath.Join(t.TempDir(), "missing-system")
 	t.Cleanup(func() { nomarchySystemSource = oldSystem })
@@ -24,7 +24,7 @@ func TestSetNomarchyActiveWithoutAssets(t *testing.T) {
 func TestSetNomarchyInactiveIgnoresCleanupFailure(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	t.Setenv("RYOKU_NOMARCHY_SOURCE", root)
+	t.Setenv("OMARCHY_SETTINGS_NOMARCHY_SOURCE", root)
 	for _, name := range []string{"nomarchy-activate", "nomarchy-deactivate"} {
 		body := "#!/bin/sh\nexit 0\n"
 		if name == "nomarchy-deactivate" {

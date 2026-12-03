@@ -1,5 +1,5 @@
 project(
-  'ryoku-decor',
+  'omarchy-settings-decor',
   'cpp',
   version: '1.0.0',
   default_options: [
@@ -20,7 +20,7 @@ sources = files(
 )
 
 shared_module(
-  'ryoku-decor',
+  'omarchy-settings-decor',
   sources,
   dependencies: [wayfire_dep, gles_dep, egl_dep],
   name_prefix: 'lib',
@@ -29,6 +29,6 @@ shared_module(
 )
 
 install_data(
-  'metadata/ryoku-decor.xml',
+  'metadata/omarchy-settings-decor.xml',
   install_dir: get_option('datadir') / 'wayfire' / 'metadata',
 )

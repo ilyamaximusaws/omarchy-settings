@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // widgetwatch frees the desktop-widget layer's memory when windows cover the
@@ -28,9 +28,10 @@ func parsePerfFlag(b []byte, key string) bool {
 	return v
 }
 
-// ryokuConfigDir is ~/.config/ryoku (honouring XDG_CONFIG_HOME), the dir the
-// Ryoku Settings sections write. Empty only when the home dir is unknowable.
-func ryokuConfigDir() string {
+// omarchyConfigDir is ~/.config/omarchy, the directory omarchy-shell owns
+// (shell.json, language, plugins). The daemon reads it; in an Omarchy session
+// it never writes it. Empty only when the home dir is unknowable.
+func omarchyConfigDir() string {
 	dir := os.Getenv("XDG_CONFIG_HOME")
 	if dir == "" {
 		home, err := os.UserHomeDir()
@@ -39,13 +40,28 @@ func ryokuConfigDir() string {
 		}
 		dir = filepath.Join(home, ".config")
 	}
-	return filepath.Join(dir, "ryoku")
+	return filepath.Join(dir, "omarchy")
 }
 
-// perfPath is ~/.config/ryoku/performance.json, the file the Performance section
-// in Ryoku Settings writes. Empty only when the home dir is unknowable.
+// appConfigDir is this app's own private data (~/.config/omarchy-settings):
+// theme follow state, matugen overrides, stage drafts, and so on. These are
+// not Omarchy settings and must not be written into omarchy-shell's directory.
+func appConfigDir() string {
+	dir := os.Getenv("XDG_CONFIG_HOME")
+	if dir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		dir = filepath.Join(home, ".config")
+	}
+	return filepath.Join(dir, "omarchy-settings")
+}
+
+// perfPath is ~/.config/omarchy/performance.json, the file the Performance section
+// in Omarchy Settings writes. Empty only when the home dir is unknowable.
 func perfPath() string {
-	dir := ryokuConfigDir()
+	dir := appConfigDir()
 	if dir == "" {
 		return ""
 	}

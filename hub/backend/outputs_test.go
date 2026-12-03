@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // TestPublishGreeterPrimary: the Displays apply records the layout's main output
@@ -17,7 +17,7 @@ import (
 // a disabled output at the origin is not the main.
 func TestPublishGreeterPrimary(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "greeter-primary")
-	t.Setenv("RYOKU_GREETER_PRIMARY_FILE", file)
+	t.Setenv("OMARCHY_SETTINGS_GREETER_PRIMARY_FILE", file)
 
 	read := func() string {
 		b, err := os.ReadFile(file)

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // The neutral chord to wayfire's activator spelling, the catalogue onto
@@ -204,52 +204,52 @@ func shippedBinds() map[string]wayfireBind {
 		// Windows
 		"window.close": {
 			key: "window_close", extra: "<alt> KEY_F4",
-			cmd: wm.IrisCloseCheck + " && qs -c shell ipc call closeConfirm trigger || ryoku-wm-wayfire act window.close focused",
+			cmd: wm.IrisCloseCheck + " && qs -c shell ipc call closeConfirm trigger || omarchy-settings-wm-wayfire act window.close focused",
 		},
 		"window.fullscreen":   {section: "wm-actions", key: "toggle_fullscreen"},
-		"window.float":        {key: "window_float", cmd: "ryoku-wm-wayfire act window.float focused", hint: "Float the window at 1000x660, centred, or tile it back"},
+		"window.float":        {key: "window_float", cmd: "omarchy-settings-wm-wayfire act window.float focused", hint: "Float the window at 1000x660, centred, or tile it back"},
 		"window.pin":          {section: "wm-actions", key: "toggle_sticky"},
-		"window.resize":       {key: "window_preset_width", cmd: "ryoku-wm-wayfire act window.presetWidth", label: "Step window width", hint: "Cycle the window through full, three-quarter and half width"},
-		"window.presetHeight": {key: "window_preset_height", cmd: "ryoku-wm-wayfire act window.presetHeight"},
+		"window.resize":       {key: "window_preset_width", cmd: "omarchy-settings-wm-wayfire act window.presetWidth", label: "Step window width", hint: "Cycle the window through full, three-quarter and half width"},
+		"window.presetHeight": {key: "window_preset_height", cmd: "omarchy-settings-wm-wayfire act window.presetHeight"},
 		"column.tabbed":       {reason: "wayfire 0.11 simple-tile has split layouts but no tabbed layout."},
 		// simple-tile toggles its own leaves; the act fits floating windows.
 		"column.maximize": {
-			key: "column_maximize", cmd: "ryoku-wm-wayfire act window.maximize",
+			key: "column_maximize", cmd: "omarchy-settings-wm-wayfire act window.maximize",
 			mirrorSection: "simple-tile", mirrorKey: "key_toggle_maximized",
 			hint: "Fill the work area inside the gaps; press again to restore",
 		},
-		"column.center":        {key: "column_center", cmd: "ryoku-wm-wayfire act window.center"},
+		"column.center":        {key: "column_center", cmd: "omarchy-settings-wm-wayfire act window.center"},
 		"window.focusPrevious": {section: "fast-switcher", key: "activate"},
 
 		// Focus. Each direction picks the nearest window whose centre lies
 		// that way from the focused one, both measured on their rectangles;
 		// first and last jump to the edge of the cell.
-		"focus.left":   {key: "focus_left", cmd: "ryoku-wm-wayfire act window.focusDirection left"},
-		"focus.right":  {key: "focus_right", cmd: "ryoku-wm-wayfire act window.focusDirection right"},
-		"focus.up":     {key: "focus_up", cmd: "ryoku-wm-wayfire act window.focusDirection up"},
-		"focus.down":   {key: "focus_down", cmd: "ryoku-wm-wayfire act window.focusDirection down"},
-		"column.first": {key: "column_first", cmd: "ryoku-wm-wayfire act window.focusEdge left"},
-		"column.last":  {key: "column_last", cmd: "ryoku-wm-wayfire act window.focusEdge right"},
+		"focus.left":   {key: "focus_left", cmd: "omarchy-settings-wm-wayfire act window.focusDirection left"},
+		"focus.right":  {key: "focus_right", cmd: "omarchy-settings-wm-wayfire act window.focusDirection right"},
+		"focus.up":     {key: "focus_up", cmd: "omarchy-settings-wm-wayfire act window.focusDirection up"},
+		"focus.down":   {key: "focus_down", cmd: "omarchy-settings-wm-wayfire act window.focusDirection down"},
+		"column.first": {key: "column_first", cmd: "omarchy-settings-wm-wayfire act window.focusEdge left"},
+		"column.last":  {key: "column_last", cmd: "omarchy-settings-wm-wayfire act window.focusEdge right"},
 
 		// Move. One press slides the window an eighth of the screen that way,
 		// kept inside its own cell; the slide clears the snap.
-		"move.left":         {key: "move_left", cmd: "ryoku-wm-wayfire act window.moveBy left"},
-		"move.right":        {key: "move_right", cmd: "ryoku-wm-wayfire act window.moveBy right"},
-		"move.up":           {key: "move_up", cmd: "ryoku-wm-wayfire act window.moveBy up"},
-		"move.down":         {key: "move_down", cmd: "ryoku-wm-wayfire act window.moveBy down"},
+		"move.left":         {key: "move_left", cmd: "omarchy-settings-wm-wayfire act window.moveBy left"},
+		"move.right":        {key: "move_right", cmd: "omarchy-settings-wm-wayfire act window.moveBy right"},
+		"move.up":           {key: "move_up", cmd: "omarchy-settings-wm-wayfire act window.moveBy up"},
+		"move.down":         {key: "move_down", cmd: "omarchy-settings-wm-wayfire act window.moveBy down"},
 		"column.mergeLeft":  {reason: "wayfire 0.11 simple-tile can reorder windows by dragging, but exposes no keyboard merge action."},
 		"column.mergeRight": {reason: "wayfire 0.11 simple-tile can reorder windows by dragging, but exposes no keyboard merge action."},
 
 		// Resize. One press steps the size an eighth of the screen from the
 		// top-left corner, with a floor so a window cannot crush itself out
 		// of reach; the step clears the snap too.
-		"resize.narrower":    {key: "resize_narrower", cmd: "ryoku-wm-wayfire act window.resizeBy narrower"},
-		"resize.wider":       {key: "resize_wider", cmd: "ryoku-wm-wayfire act window.resizeBy wider"},
-		"resize.shorter":     {key: "resize_shorter", cmd: "ryoku-wm-wayfire act window.resizeBy shorter"},
-		"resize.taller":      {key: "resize_taller", cmd: "ryoku-wm-wayfire act window.resizeBy taller"},
-		"resize.resetHeight": {key: "resize_reset_height", cmd: "ryoku-wm-wayfire act window.presetHeight first", hint: "Give the window the full height of its workspace"},
-		"resize.grow":        {key: "resize_grow", cmd: "ryoku-wm-wayfire act window.resizeBy wider", hint: "Widen the window an eighth of the screen"},
-		"resize.shrink":      {key: "resize_shrink", cmd: "ryoku-wm-wayfire act window.resizeBy narrower", hint: "Narrow the window an eighth of the screen"},
+		"resize.narrower":    {key: "resize_narrower", cmd: "omarchy-settings-wm-wayfire act window.resizeBy narrower"},
+		"resize.wider":       {key: "resize_wider", cmd: "omarchy-settings-wm-wayfire act window.resizeBy wider"},
+		"resize.shorter":     {key: "resize_shorter", cmd: "omarchy-settings-wm-wayfire act window.resizeBy shorter"},
+		"resize.taller":      {key: "resize_taller", cmd: "omarchy-settings-wm-wayfire act window.resizeBy taller"},
+		"resize.resetHeight": {key: "resize_reset_height", cmd: "omarchy-settings-wm-wayfire act window.presetHeight first", hint: "Give the window the full height of its workspace"},
+		"resize.grow":        {key: "resize_grow", cmd: "omarchy-settings-wm-wayfire act window.resizeBy wider", hint: "Widen the window an eighth of the screen"},
+		"resize.shrink":      {key: "resize_shrink", cmd: "omarchy-settings-wm-wayfire act window.resizeBy narrower", hint: "Narrow the window an eighth of the screen"},
 
 		// Workspaces. The grid's ten cells take the number keys and the
 		// number pad natively: each family lands on the same option, so both
@@ -260,87 +260,87 @@ func shippedBinds() map[string]wayfireBind {
 		"workspace.focus.numpad":            {section: "vswitch", key: "binding_{n}"},
 		"workspace.moveWindow.numpad":       {section: "vswitch", key: "with_win_{n}"},
 		"workspace.moveWindowSilent.numpad": {section: "vswitch", key: "send_win_{n}"},
-		"workspace.prev":                    {key: "workspace_prev", cmd: "ryoku-wm-wayfire act workspace.cycle -1"},
-		"workspace.next":                    {key: "workspace_next", cmd: "ryoku-wm-wayfire act workspace.cycle 1"},
+		"workspace.prev":                    {key: "workspace_prev", cmd: "omarchy-settings-wm-wayfire act workspace.cycle -1"},
+		"workspace.next":                    {key: "workspace_next", cmd: "omarchy-settings-wm-wayfire act workspace.cycle 1"},
 		"workspace.prevWheel":               {reason: "wayfire 0.11 exposes wheel direction only to axis callbacks; command and vswitch bindings cannot distinguish scroll up from scroll down."},
 		"workspace.nextWheel":               {reason: "wayfire 0.11 exposes wheel direction only to axis callbacks; command and vswitch bindings cannot distinguish scroll up from scroll down."},
-		"workspace.moveWindowPrev":          {key: "workspace_move_window_prev", cmd: "ryoku-wm-wayfire act window.moveToWorkspaceBy -1"},
-		"workspace.moveWindowNext":          {key: "workspace_move_window_next", cmd: "ryoku-wm-wayfire act window.moveToWorkspaceBy 1"},
+		"workspace.moveWindowPrev":          {key: "workspace_move_window_prev", cmd: "omarchy-settings-wm-wayfire act window.moveToWorkspaceBy -1"},
+		"workspace.moveWindowNext":          {key: "workspace_move_window_next", cmd: "omarchy-settings-wm-wayfire act window.moveToWorkspaceBy 1"},
 		"workspace.reorderUp":               {reason: "wayfire workspaces are fixed cells in a grid, so their order cannot be changed."},
 		"workspace.reorderDown":             {reason: "wayfire workspaces are fixed cells in a grid, so their order cannot be changed."},
-		"workspace.hideWindow":              {key: "workspace_hide_window", cmd: "ryoku-wm-wayfire act window.hide focused"},
-		"workspace.scratchpad":              {key: "workspace_scratchpad", cmd: "ryoku-wm-wayfire act workspace.toggleSpecial scratchpad"},
-		"workspace.overview":                {key: "workspace_overview", cmd: "ryoku-shell overview"},
-		"workspace.overviewDesktops":        {key: "workspace_overview_desktops", cmd: "ryoku-shell overview", hint: "Opens the overview; once inside, Alt+Left and Alt+Right step across desktops"},
+		"workspace.hideWindow":              {key: "workspace_hide_window", cmd: "omarchy-settings-wm-wayfire act window.hide focused"},
+		"workspace.scratchpad":              {key: "workspace_scratchpad", cmd: "omarchy-settings-wm-wayfire act workspace.toggleSpecial scratchpad"},
+		"workspace.overview":                {key: "workspace_overview", cmd: "omarchy-settings-shell overview"},
+		"workspace.overviewDesktops":        {key: "workspace_overview_desktops", cmd: "omarchy-settings-shell overview", hint: "Opens the overview; once inside, Alt+Left and Alt+Right step across desktops"},
 
 		// Displays. The screen in that direction: focus the window it last
 		// held, hand the focused window over, or send the whole cell across.
-		"display.focus.left":          {key: "display_focus_left", cmd: "ryoku-wm-wayfire act output.focusDirection left", hint: "Focus the last window of the screen to the left; with one screen there is nowhere to go"},
-		"display.focus.right":         {key: "display_focus_right", cmd: "ryoku-wm-wayfire act output.focusDirection right", hint: "Focus the last window of the screen to the right; with one screen there is nowhere to go"},
-		"display.focus.up":            {key: "display_focus_up", cmd: "ryoku-wm-wayfire act output.focusDirection up", hint: "Focus the last window of the screen above; with one screen there is nowhere to go"},
-		"display.focus.down":          {key: "display_focus_down", cmd: "ryoku-wm-wayfire act output.focusDirection down", hint: "Focus the last window of the screen below; with one screen there is nowhere to go"},
-		"display.moveWindow.left":     {key: "display_move_window_left", cmd: "ryoku-wm-wayfire act window.moveToOutputBy left"},
-		"display.moveWindow.right":    {key: "display_move_window_right", cmd: "ryoku-wm-wayfire act window.moveToOutputBy right"},
-		"display.moveWindow.up":       {key: "display_move_window_up", cmd: "ryoku-wm-wayfire act window.moveToOutputBy up"},
-		"display.moveWindow.down":     {key: "display_move_window_down", cmd: "ryoku-wm-wayfire act window.moveToOutputBy down"},
-		"display.moveWorkspace.left":  {key: "display_move_workspace_left", cmd: "ryoku-wm-wayfire act workspace.moveToOutputBy left"},
-		"display.moveWorkspace.right": {key: "display_move_workspace_right", cmd: "ryoku-wm-wayfire act workspace.moveToOutputBy right"},
-		"display.moveWorkspace.up":    {key: "display_move_workspace_up", cmd: "ryoku-wm-wayfire act workspace.moveToOutputBy up"},
-		"display.moveWorkspace.down":  {key: "display_move_workspace_down", cmd: "ryoku-wm-wayfire act workspace.moveToOutputBy down"},
-		"display.cycle":               {key: "display_cycle", cmd: "ryoku-wm-wayfire act output.cycle"},
+		"display.focus.left":          {key: "display_focus_left", cmd: "omarchy-settings-wm-wayfire act output.focusDirection left", hint: "Focus the last window of the screen to the left; with one screen there is nowhere to go"},
+		"display.focus.right":         {key: "display_focus_right", cmd: "omarchy-settings-wm-wayfire act output.focusDirection right", hint: "Focus the last window of the screen to the right; with one screen there is nowhere to go"},
+		"display.focus.up":            {key: "display_focus_up", cmd: "omarchy-settings-wm-wayfire act output.focusDirection up", hint: "Focus the last window of the screen above; with one screen there is nowhere to go"},
+		"display.focus.down":          {key: "display_focus_down", cmd: "omarchy-settings-wm-wayfire act output.focusDirection down", hint: "Focus the last window of the screen below; with one screen there is nowhere to go"},
+		"display.moveWindow.left":     {key: "display_move_window_left", cmd: "omarchy-settings-wm-wayfire act window.moveToOutputBy left"},
+		"display.moveWindow.right":    {key: "display_move_window_right", cmd: "omarchy-settings-wm-wayfire act window.moveToOutputBy right"},
+		"display.moveWindow.up":       {key: "display_move_window_up", cmd: "omarchy-settings-wm-wayfire act window.moveToOutputBy up"},
+		"display.moveWindow.down":     {key: "display_move_window_down", cmd: "omarchy-settings-wm-wayfire act window.moveToOutputBy down"},
+		"display.moveWorkspace.left":  {key: "display_move_workspace_left", cmd: "omarchy-settings-wm-wayfire act workspace.moveToOutputBy left"},
+		"display.moveWorkspace.right": {key: "display_move_workspace_right", cmd: "omarchy-settings-wm-wayfire act workspace.moveToOutputBy right"},
+		"display.moveWorkspace.up":    {key: "display_move_workspace_up", cmd: "omarchy-settings-wm-wayfire act workspace.moveToOutputBy up"},
+		"display.moveWorkspace.down":  {key: "display_move_workspace_down", cmd: "omarchy-settings-wm-wayfire act workspace.moveToOutputBy down"},
+		"display.cycle":               {key: "display_cycle", cmd: "omarchy-settings-wm-wayfire act output.cycle"},
 
 		// Apps
-		"app.terminal": {key: "app_terminal", cmd: "ryoku-app terminal"},
-		"app.files":    {key: "app_files", cmd: "ryoku-app files"},
-		"app.browser":  {key: "app_browser", cmd: "ryoku-app browser"},
-		"app.editor":   {key: "app_editor", cmd: "ryoku-app editor"},
-		"app.notes":    {key: "app_notes", cmd: "ryoku-app notes"},
+		"app.terminal": {key: "app_terminal", cmd: "omarchy-settings-app terminal"},
+		"app.files":    {key: "app_files", cmd: "omarchy-settings-app files"},
+		"app.browser":  {key: "app_browser", cmd: "omarchy-settings-app browser"},
+		"app.editor":   {key: "app_editor", cmd: "omarchy-settings-app editor"},
+		"app.notes":    {key: "app_notes", cmd: "omarchy-settings-app notes"},
 		"app.yazi":     {key: "app_yazi", cmd: "kitty -e yazi"},
 		"app.ryotunes": {key: "app_ryotunes", cmd: "ryotunes"},
 
 		// Shell
-		"shell.launcher":          {key: "shell_launcher", cmd: "ryoku-shell launcher"},
-		"shell.ask":               {key: "shell_ask", cmd: "ryoku-shell ask"},
-		"shell.rashin":            {key: "shell_rashin", cmd: "ryoku-summon Rashin flock -n -o /tmp/rashin-app.lock rashin-app"},
-		"shell.cheatsheet":        {key: "shell_cheatsheet", cmd: "ryoku-shell cheatsheet"},
-		"shell.gamebar":           {key: "shell_gamebar", cmd: "ryoku-shell gamebar"},
-		"shell.lock":              {key: "shell_lock", cmd: "ryoku-shell lock"},
-		"shell.quicksettings":     {key: "shell_quicksettings", cmd: "ryoku-shell quicksettings"},
+		"shell.launcher":          {key: "shell_launcher", cmd: "omarchy-settings-shell launcher"},
+		"shell.ask":               {key: "shell_ask", cmd: "omarchy-settings-shell ask"},
+		"shell.rashin":            {key: "shell_rashin", cmd: "omarchy-settings-summon Rashin flock -n -o /tmp/rashin-app.lock rashin-app"},
+		"shell.cheatsheet":        {key: "shell_cheatsheet", cmd: "omarchy-settings-shell cheatsheet"},
+		"shell.gamebar":           {key: "shell_gamebar", cmd: "omarchy-settings-shell gamebar"},
+		"shell.lock":              {key: "shell_lock", cmd: "omarchy-settings-shell lock"},
+		"shell.quicksettings":     {key: "shell_quicksettings", cmd: "omarchy-settings-shell quicksettings"},
 		"shell.wallpaper":         {key: "shell_wallpaper", cmd: "ryogami wallpaper ui"},
 		"shell.wallpaperRandom":   {key: "shell_wallpaper_random", cmd: "ryogami wallpaper random"},
-		"shell.ryovm":             {key: "shell_ryovm", cmd: "ryoku-summon ryovm " + wm.QmlEnv + " flock -n -o /tmp/ryovm.lock qs -c ryovm"},
-		"shell.clipboard":         {key: "shell_clipboard", cmd: "ryoku-shell clipboard"},
-		"shell.visualizer":        {key: "shell_visualizer", cmd: "ryoku-shell visualizer"},
-		"shell.visualizerOverlay": {key: "shell_visualizer_overlay", cmd: "ryoku-shell visualizer-overlay"},
-		"shell.visualizerPlace":   {key: "shell_visualizer_place", cmd: "ryoku-shell visualizer-place"},
-		"shell.voice":             {key: "shell_voice", cmd: "ryoku-shell voice"},
-		"shell.settings":          {key: "shell_settings", cmd: "ryoku-shell settings"},
-		"shell.stageEditor":       {key: "shell_stage_editor", cmd: "ryoku-shell hub open widgets"},
-		"shell.screenshot":        {key: "shell_screenshot", cmd: wm.QmlEnv + " ryoku-cmd-ryoshot"},
-		"shell.screenshotPrint":   {key: "shell_screenshot_print", cmd: wm.QmlEnv + " ryoku-cmd-ryoshot"},
-		"shell.screenshotMonitor": {key: "shell_screenshot_monitor", cmd: wm.QmlEnv + " RYOSHOT_MODE=monitor ryoku-cmd-ryoshot"},
-		"shell.colorPicker":       {key: "shell_color_picker", cmd: "ryoku-cmd-color-picker"},
-		"shell.restartAudio":      {key: "shell_restart_audio", cmd: "ryoku-restart-audio"},
+		"shell.ryovm":             {key: "shell_ryovm", cmd: "omarchy-settings-summon ryovm " + wm.QmlEnv + " flock -n -o /tmp/ryovm.lock qs -c ryovm"},
+		"shell.clipboard":         {key: "shell_clipboard", cmd: "omarchy-settings-shell clipboard"},
+		"shell.visualizer":        {key: "shell_visualizer", cmd: "omarchy-settings-shell visualizer"},
+		"shell.visualizerOverlay": {key: "shell_visualizer_overlay", cmd: "omarchy-settings-shell visualizer-overlay"},
+		"shell.visualizerPlace":   {key: "shell_visualizer_place", cmd: "omarchy-settings-shell visualizer-place"},
+		"shell.voice":             {key: "shell_voice", cmd: "omarchy-settings-shell voice"},
+		"shell.settings":          {key: "shell_settings", cmd: "omarchy-settings-shell settings"},
+		"shell.stageEditor":       {key: "shell_stage_editor", cmd: "omarchy-settings-shell hub open widgets"},
+		"shell.screenshot":        {key: "shell_screenshot", cmd: wm.QmlEnv + " omarchy-settings-cmd-ryoshot"},
+		"shell.screenshotPrint":   {key: "shell_screenshot_print", cmd: wm.QmlEnv + " omarchy-settings-cmd-ryoshot"},
+		"shell.screenshotMonitor": {key: "shell_screenshot_monitor", cmd: wm.QmlEnv + " RYOSHOT_MODE=monitor omarchy-settings-cmd-ryoshot"},
+		"shell.colorPicker":       {key: "shell_color_picker", cmd: "omarchy-settings-cmd-color-picker"},
+		"shell.restartAudio":      {key: "shell_restart_audio", cmd: "omarchy-settings-restart-audio"},
 		"shell.inhibitShortcuts":  {section: "shortcuts-inhibit", key: "break_grab", label: "Restore desktop shortcuts", hint: "Release the focused app's shortcut grab until focus changes"},
 
 		// Held volume and brightness rows use command's repeat mode. The other
 		// dedicated keys use its always mode so they also work while locked;
 		// Wayfire 0.11 does not compose always and repeat into one binding mode.
-		"media.volumeUp":   {key: "media_volume_up", cmd: "ryoku-volume up", repeatable: true},
-		"media.volumeDown": {key: "media_volume_down", cmd: "ryoku-volume down", repeatable: true},
+		"media.volumeUp":   {key: "media_volume_up", cmd: "omarchy-settings-volume up", repeatable: true},
+		"media.volumeDown": {key: "media_volume_down", cmd: "omarchy-settings-volume down", repeatable: true},
 		"media.mute":       {key: "media_mute", cmd: "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", always: true},
 		"media.micMute":    {key: "media_mic_mute", cmd: "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", always: true},
-		"media.play":       {key: "media_play", cmd: "ryoku-media play-pause", always: true, extra: "KEY_PLAYCD"},
-		"media.pause":      {key: "media_pause", cmd: "ryoku-media pause", always: true},
+		"media.play":       {key: "media_play", cmd: "omarchy-settings-media play-pause", always: true, extra: "KEY_PLAYCD"},
+		"media.pause":      {key: "media_pause", cmd: "omarchy-settings-media pause", always: true},
 		"media.next":       {key: "media_next", cmd: "playerctl next", always: true},
 		"media.prev":       {key: "media_prev", cmd: "playerctl previous", always: true},
 
 		// Hardware
-		"hardware.brightnessUp":   {key: "hardware_brightness_up", cmd: "ryoku-cmd-brightness +5", repeatable: true},
-		"hardware.brightnessDown": {key: "hardware_brightness_down", cmd: "ryoku-cmd-brightness -5", repeatable: true},
-		"hardware.touchpadToggle": {key: "hardware_touchpad_toggle", cmd: "ryoku-wm-wayfire act input.touchpad toggle", always: true},
-		"hardware.touchpadOn":     {key: "hardware_touchpad_on", cmd: "ryoku-wm-wayfire act input.touchpad on", always: true},
-		"hardware.touchpadOff":    {key: "hardware_touchpad_off", cmd: "ryoku-wm-wayfire act input.touchpad off", always: true},
+		"hardware.brightnessUp":   {key: "hardware_brightness_up", cmd: "omarchy-settings-cmd-brightness +5", repeatable: true},
+		"hardware.brightnessDown": {key: "hardware_brightness_down", cmd: "omarchy-settings-cmd-brightness -5", repeatable: true},
+		"hardware.touchpadToggle": {key: "hardware_touchpad_toggle", cmd: "omarchy-settings-wm-wayfire act input.touchpad toggle", always: true},
+		"hardware.touchpadOn":     {key: "hardware_touchpad_on", cmd: "omarchy-settings-wm-wayfire act input.touchpad on", always: true},
+		"hardware.touchpadOff":    {key: "hardware_touchpad_off", cmd: "omarchy-settings-wm-wayfire act input.touchpad off", always: true},
 
 		// Mouse
 		"mouse.move":   {section: "move", key: "activate"},
@@ -495,12 +495,12 @@ func resolveBinds(s wayfireStore) ([]outBind, []wm.Unhonored) {
 		}
 		ob := outBind{
 			section:    "command",
-			commandOpt: fmt.Sprintf("command_ryoku_%d", i),
-			option:     fmt.Sprintf("binding_ryoku_%d", i),
+			commandOpt: fmt.Sprintf("command_om_%d", i),
+			option:     fmt.Sprintf("binding_om_%d", i),
 			cmd:        strings.TrimSpace(k.Value),
 		}
 		if k.Release {
-			ob.option = fmt.Sprintf("release_binding_ryoku_%d", i)
+			ob.option = fmt.Sprintf("release_binding_om_%d", i)
 		}
 		emit(fmt.Sprintf("desktop.keybinds[%d]", i), "a custom bind", k.Keys, ob, true)
 	}

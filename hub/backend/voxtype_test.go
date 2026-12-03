@@ -176,7 +176,7 @@ func TestVoxtypeEnsureDoesNothingWithoutVoxtype(t *testing.T) {
 
 func TestVoxtypePackageAvailabilityUsesVoidReason(t *testing.T) {
 	bin := t.TempDir()
-	host := filepath.Join(bin, "ryoku-host")
+	host := filepath.Join(bin, "omarchy-settings-host")
 	script := `#!/bin/sh
 if [ "$1" = pkgmgr ]; then
 	printf 'xbps\n'
@@ -207,7 +207,7 @@ exit 1
 
 func TestVoxtypePackageAvailabilityUsesAURGateOnArch(t *testing.T) {
 	bin := t.TempDir()
-	host := filepath.Join(bin, "ryoku-host")
+	host := filepath.Join(bin, "omarchy-settings-host")
 	script := `#!/bin/sh
 if [ "$1" = pkgmgr ]; then
 	printf 'pacman\n'
@@ -237,7 +237,7 @@ func TestEnsureVoxtypeUnitSkipsSystemdSetupOnRunit(t *testing.T) {
 	marker := filepath.Join(bin, "voxtype-called")
 	host := "#!/bin/sh\nif [ \"$1\" = init ]; then printf 'runit\\n'; exit 0; fi\nexit 1\n"
 	voxtype := "#!/bin/sh\nprintf called > " + marker + "\n"
-	if err := os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte(host), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte(host), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(bin, "voxtype"), []byte(voxtype), 0o755); err != nil {
@@ -257,7 +257,7 @@ func TestEnsureVoxtypeUnitRunsSetupOnSystemd(t *testing.T) {
 	marker := filepath.Join(bin, "voxtype-called")
 	host := "#!/bin/sh\nif [ \"$1\" = init ]; then printf 'systemd\\n'; fi\nexit 0\n"
 	voxtype := "#!/bin/sh\nif [ \"$1\" = setup ] && [ \"$2\" = systemd ]; then printf called > " + marker + "; fi\n"
-	if err := os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte(host), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte(host), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(bin, "voxtype"), []byte(voxtype), 0o755); err != nil {
@@ -275,12 +275,12 @@ func TestEnsureVoxtypeUnitRunsSetupOnSystemd(t *testing.T) {
 func TestSelectedPresetUsesConfigInsteadOfMarker(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte("#!/bin/sh\nprintf 'systemd\\n'\n"), 0o700); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte("#!/bin/sh\nprintf 'systemd\\n'\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 	for _, p := range voxtypePresets() {
-		config := strings.Replace(buildVoxtypeConfig(p, ""), "# ryoku-preset: "+p.Key, "# ryoku-preset: stale", 1)
+		config := strings.Replace(buildVoxtypeConfig(p, ""), "# omarchy-settings-preset: "+p.Key, "# omarchy-settings-preset: stale", 1)
 		if got := selectedPreset(config); got != p.Key {
 			t.Errorf("%s selected = %q", p.Key, got)
 		}
@@ -288,11 +288,11 @@ func TestSelectedPresetUsesConfigInsteadOfMarker(t *testing.T) {
 	tests := []struct {
 		name, config, want string
 	}{
-		{"external whisper", "# ryoku-preset: whisper-accurate\n[whisper]\nmodel='base.en' # picked outside the Hub\n", "whisper-fast"},
+		{"external whisper", "# omarchy-settings-preset: whisper-accurate\n[whisper]\nmodel='base.en' # picked outside the Hub\n", "whisper-fast"},
 		{"explicit engine", "engine='whisper'\n[whisper]\nmode='local'\nmodel='small.en'\n", "whisper-small-en"},
 		{"model path", "[whisper]\nmodel=" + fmt.Sprintf("%q", modelFilePath(voxtypePreset{model: "base.en"})) + "\n", "whisper-fast"},
 		{"different path", "[whisper]\nmodel='/elsewhere/ggml-base.en.bin'\n", "custom"},
-		{"external parakeet", "# ryoku-preset: whisper-accurate\nengine='parakeet'\n[whisper]\nmodel='base.en'\n[parakeet]\nmodel='parakeet-tdt-0.6b-v3-Q8_0.gguf'\n", "custom"},
+		{"external parakeet", "# omarchy-settings-preset: whisper-accurate\nengine='parakeet'\n[whisper]\nmodel='base.en'\n[parakeet]\nmodel='parakeet-tdt-0.6b-v3-Q8_0.gguf'\n", "custom"},
 		{"other table", "[parakeet]\nmodel='base.en'\n", "custom"},
 		{"unknown model", "[whisper]\nmodel='custom.bin'\n", "custom"},
 		{"other remote", "[whisper]\nmode='remote'\nremote_model='whisper-1'\nremote_endpoint='https://example.com/v1'\n", "custom"},
@@ -312,11 +312,11 @@ func TestSelectedPresetUsesConfigInsteadOfMarker(t *testing.T) {
 func TestVoxtypeCustomTogglePreservesConfig(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "ryoku-host"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "omarchy-settings-host"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	config := "# ryoku-preset: whisper-accurate\nengine='parakeet'\n[parakeet]\nmodel='custom.gguf'\n"
+	config := "# omarchy-settings-preset: whisper-accurate\nengine='parakeet'\n[parakeet]\nmodel='custom.gguf'\n"
 	if err := atomicWrite(voxtypeConfigPath(), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}

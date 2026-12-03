@@ -18,7 +18,7 @@ var rows = [
         "ctl": "pick",
         "src": "shell",
         // the list is not written here: `set` points the picker at the one
-        // language table (ryoku/i18n/langs.json, via I18n), so adding a
+        // language table (omarchy/i18n/langs.json, via I18n), so adding a
         // language never means editing this file.
         "set": "languages"
     }, {
@@ -35,7 +35,7 @@ var rows = [
         "group": "LANGUAGE & REGION",
         "key": "general.clock_format_24_h",
         "label": "24-hour time",
-        "desc": "Use 24-hour time everywhere in Ryoku. Turn off for 12-hour time with AM/PM.",
+        "desc": "Use 24-hour time everywhere in OmarchySettings. Turn off for 12-hour time with AM/PM.",
         "ctl": "sw",
         "src": "shell"
     }, {
@@ -50,7 +50,7 @@ var rows = [
         "group": "INTERFACE",
         "key": "showJapaneseGloss",
         "label": "Japanese glosses",
-        "desc": "Show Ryoku's Japanese glosses, decorative text and mark across the desktop. Off keeps English and Latin marks; CJK fonts, language support and your content are unaffected.",
+        "desc": "Show OmarchySettings's Japanese glosses, decorative text and mark across the desktop. Off keeps English and Latin marks; CJK fonts, language support and your content are unaffected.",
         "ctl": "sw",
         "src": "shell"
     }, {

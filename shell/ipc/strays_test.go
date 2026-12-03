@@ -25,7 +25,7 @@ func TestSelectsComponentMatchesEitherSelectorForm(t *testing.T) {
 		want bool
 	}{
 		{"same mode, by name", []string{"qs", "-c", "shell"}, byName, true},
-		{"packaged daemon finds a checkout leftover", []string{"qs", "-p", "/repo/ryoku/shell/quickshell/shell"}, byName, true},
+		{"packaged daemon finds a checkout leftover", []string{"qs", "-p", "/repo/omarchy/shell/quickshell/shell"}, byName, true},
 		{"checkout daemon finds a packaged leftover", []string{"qs", "-c", "shell"}, byPath, true},
 		{"long flags", []string{"qs", "--config", "shell"}, byName, true},
 		{"the other binary name", []string{"/usr/bin/quickshell", "-c", "shell"}, byName, true},
@@ -37,7 +37,7 @@ func TestSelectsComponentMatchesEitherSelectorForm(t *testing.T) {
 		{"instance flags after the selector still draw a desktop", []string{"qs", "-c", "shell", "--no-duplicate", "--log-times"}, byName, true},
 		{"a daemonized instance is still an instance", []string{"qs", "-c", "shell", "-d"}, byName, true},
 		{"an option value is not a subcommand", []string{"qs", "-c", "shell", "--log-rules", "qt.*=false"}, byName, true},
-		{"a flagged checkout leftover is still a stray", []string{"qs", "-p", "/repo/ryoku/shell/quickshell/shell", "--no-duplicate"}, byName, true},
+		{"a flagged checkout leftover is still a stray", []string{"qs", "-p", "/repo/omarchy/shell/quickshell/shell", "--no-duplicate"}, byName, true},
 		{"some other program", []string{"kitty", "-c", "shell"}, byName, false},
 		{"no selector", []string{"qs", "ipc", "call"}, byName, false},
 	} {
@@ -176,7 +176,7 @@ func TestOwnedPidsExcludesOurOwnChildFromTheReap(t *testing.T) {
 // The lock is the guard that keeps a second daemon from supervising a second
 // desktop when the socket file is missing or was cleaned away.
 func TestHoldDaemonLockIsExclusive(t *testing.T) {
-	path := t.TempDir() + "/ryoku-shell.sock.lock"
+	path := t.TempDir() + "/omarchy-settings-shell.sock.lock"
 	first, err := holdDaemonLock(path)
 	if err != nil {
 		t.Fatalf("first daemon could not take the lock: %v", err)
@@ -223,12 +223,12 @@ func TestIsShellWatcherCoversKeyboardWatcherForms(t *testing.T) {
 		return strings.Join(append(append([]string{}, argv...), ""), "\x00") + "\x00"
 	}
 	watchers := [][]string{
-		{"python3", "-u", "-c", "# ryoku-python kb_locks watcher\nimport sys\n"},
+		{"python3", "-u", "-c", "# omarchy-settings-python kb_locks watcher\nimport sys\n"},
 		{"python3", "-u", "/home/u/.config/quickshell/inir/scripts/daemon/keyboard_lock_state_daemon.py"},
 		{"python3", "-u", "-c", "import glob\nlast_caps = read_sysfs(\"/sys/class/leds/*capslock*/brightness\")\n"},
 		{"bash", "/home/u/.config/quickshell/shell/.../watchers/kb_locks.sh", "watch"},
-		{"inotifywait", "-m", "-e", "modify", "/home/u/.cache/ryoku/python/recording"},
-		{"cava", "-p", "/tmp/ryoku-cava.piper"},
+		{"inotifywait", "-m", "-e", "modify", "/home/u/.cache/omarchy/python/recording"},
+		{"cava", "-p", "/tmp/omarchy-settings-cava.piper"},
 	}
 	for _, argv := range watchers {
 		if !isShellWatcher(joined(argv...)) {

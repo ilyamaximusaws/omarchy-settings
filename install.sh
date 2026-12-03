@@ -27,10 +27,10 @@ done
 
 mkdir -p "$BIN_DIR" "$SHARE_DIR/control" "$QS_DIR" "$APPS_DIR" "$WALLPAPERS_DIR"
 
-echo "==> [2/6] Building Go backends (ryoku-hub, ryoku-wm-hyprland, ryoku-shell, omagen)..."
-TMPDIR=/tmp go build -C "$REPO_DIR/hub/backend" -o "$BIN_DIR/ryoku-hub" .
-TMPDIR=/tmp go build -C "$REPO_DIR/wm/hyprland" -o "$BIN_DIR/ryoku-wm-hyprland" .
-TMPDIR=/tmp go build -C "$REPO_DIR/shell/ipc" -o "$BIN_DIR/ryoku-shell" .
+echo "==> [2/6] Building Go backends (omarchy-settings-hub, omarchy-settings-wm-hyprland, omarchy-settings-shell, omagen)..."
+TMPDIR=/tmp go build -C "$REPO_DIR/hub/backend" -o "$BIN_DIR/omarchy-settings-hub" .
+TMPDIR=/tmp go build -C "$REPO_DIR/wm/hyprland" -o "$BIN_DIR/omarchy-settings-wm-hyprland" .
+TMPDIR=/tmp go build -C "$REPO_DIR/shell/ipc" -o "$BIN_DIR/omarchy-settings-shell" .
 TMPDIR=/tmp go build -C "$REPO_DIR/omagen" -o "$BIN_DIR/omagen" ./cmd/omagen
 
 echo "==> [3/6] Installing Quickshell UI and control library..."
@@ -58,10 +58,10 @@ for sub in theme-set.d font-set.d post-update.d; do
     install -m 0755 "$hf" "$HOOKS_DIR/$sub/$(basename "$hf")"
   done
 done
-install -m 0644 "$REPO_DIR/desktop/ryoku-hub.desktop" "$APPS_DIR/ryoku-hub.desktop"
+install -m 0644 "$REPO_DIR/desktop/omarchy-settings-hub.desktop" "$APPS_DIR/omarchy-settings-hub.desktop"
 
 echo "==> [6/6] Syncing current Omarchy theme palette and verifying installation..."
-"$BIN_DIR/ryoku-shell" theme sync >/dev/null 2>&1 || true
+"$BIN_DIR/omarchy-settings-shell" theme sync >/dev/null 2>&1 || true
 
 echo ""
 echo "✓ Omarchy Settings installed successfully!"

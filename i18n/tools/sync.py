@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ryoku i18n sync: keep the per-language catalogs current from English.
+"""Omarchy Settings i18n sync: keep the per-language catalogs current from English.
 
 A developer only ever writes English, wrapped at the point it is displayed:
 `I18n.tr("...")` in QML, a Hub schema label/desc/group, `i18n.T("...")` in Go,
@@ -27,12 +27,12 @@ A developer only ever writes English, wrapped at the point it is displayed:
   cost     price the next full pass: source tokens, output tokens and dollars
            per language for the configured model. --model/--force to compare.
   llm      generate a full language into the layered config dir
-           (~/.config/ryoku/i18n/<lang>.json), for a higher-quality pass or a
-           language Ryoku doesn't ship. Uses the same prompt + glossary.
-  ensure   create ~/.config/ryoku/i18n-llm.json from a template if absent, so
+           (~/.config/omarchy/i18n/<lang>.json), for a higher-quality pass or a
+           language Omarchy Settings doesn't ship. Uses the same prompt + glossary.
+  ensure   create ~/.config/omarchy/i18n-llm.json from a template if absent, so
            the user has a key file to fill in.
 
-The LLM is configured either by ~/.config/ryoku/i18n-llm.json or by environment
+The LLM is configured either by ~/.config/omarchy/i18n-llm.json or by environment
 (RYOKU_I18N_PROVIDER / _KEY / _MODEL / _URL), env winning, so CI can drive it
 from a repository secret with no committed key. OpenRouter is the recommended
 backend (OpenAI-compatible, one key, cheap models); Anthropic and OpenAI work
@@ -59,7 +59,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# this file lives in ryoku/i18n/tools; the module root one level up holds the
+# this file lives in omarchy/i18n/tools; the module root one level up holds the
 # catalog and the language table, and is a Go module, so the tools stay out
 # of it (a `go mod vendor` in a consumer would otherwise copy them).
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,15 +86,15 @@ RTL = {l["code"] for l in LANGS if l.get("dir") == "rtl"}
 
 # Every tree that holds displayed copy. QML and the Hub's schema are the
 # desktop; the Go and shell roots are the two installers and the CLI, which
-# speak the same catalog through ryoku/i18n/i18n.go and ryoku/i18n/i18n.sh.
-QML_ROOT = os.path.join(REPO, "ryoku")
+# speak the same catalog through omarchy/i18n/i18n.go and omarchy/i18n/i18n.sh.
+QML_ROOT = os.path.join(REPO, "omarchy")
 SHIMA_ROOT = os.path.join(QML_ROOT, "shell", "quickshell", "inir")
-SCHEMA_DIR = os.path.join(REPO, "ryoku", "hub", "quickshell", "schema")
+SCHEMA_DIR = os.path.join(REPO, "omarchy", "hub", "quickshell", "schema")
 GO_ROOTS = [os.path.join(REPO, p) for p in
-            ("installation/tui", "ryoku-shell-installer", "ryoku/cli",
-             "ryoku/shell/ipc", "ryoku/hub/backend", "ryoku/apps/ryostore/backend")]
+            ("installation/tui", "omarchy-shell-installer", "omarchy/cli",
+             "omarchy/shell/ipc", "omarchy/hub/backend", "omarchy/apps/ryostore/backend")]
 SH_ROOTS = [os.path.join(REPO, p) for p in
-            ("installation/backend", "ryoku-shell-installer")]
+            ("installation/backend", "omarchy-shell-installer")]
 
 # QML/JS: the shared I18n lookup, Shima's Translation bridge and Qt's qsTr
 # marker. Quickshell has no qsTr loader, but matching it still keeps a stray
@@ -109,9 +109,9 @@ GO_CALL = re.compile(r'\b(?:i18n\.)?Tf?\(\s*"((?:\\.|[^"\\])*)"')
 SH_CALL = re.compile(
     r"""(?:^|[|(&;`$]|\s)(?:tf?|log|die)\s+(["'])((?:\\.|(?!\1).)*)\1""", re.M)
 SCHEMA_FIELD = re.compile(r'"(?:tab|label|desc|group)"\s*:\s*"((?:\\.|[^"\\])*)"')
-# the shortcut catalogue (ryoku/wm/binds.go) and each compositor's reason for a
+# the shortcut catalogue (omarchy/wm/binds.go) and each compositor's reason for a
 # bind it cannot honour are Go data that Kit and the Hub show through I18n.tr.
-WM_ROOT = os.path.join(REPO, "ryoku", "wm")
+WM_ROOT = os.path.join(REPO, "omarchy", "wm")
 WM_BIND_FILES = ("binds.go", "config_binds.go", "legend.go")
 BIND_FIELD = re.compile(r'\b(?:Category|Label|Hint|reason):\s*"((?:\\.|[^"\\])*)"')
 UNHONORED_MAP = re.compile(r'Unhonored = map\[string\]string\{(.*?)\n\}', re.S)
@@ -156,7 +156,7 @@ QML_MODEL_FIELD = re.compile(
 
 
 def _shebang(path):
-    """A shell script with no extension (ryoku-install and install.sh's kin)."""
+    """A shell script with no extension (omarchy-install and install.sh's kin)."""
     try:
         with open(path, "rb") as fh:
             head = fh.read(64)
@@ -171,7 +171,7 @@ def _shebang(path):
 VERBATIM = {"GB", "MB", "KB", "TB", "KiB", "MiB", "GiB", "Hz", "kHz", "MHz",
             "GHz", "ms", "px", "dpi", "fps", "W", "mW", "V", "mV", "C", "F",
             "RX", "TX", "IP", "OS", "WM", "FG", "WE", "CPU", "GPU", "RAM",
-            "Ryoku", "\u00b0C", "\u00b0F", "CR", "CW", "P1", "P2"}
+            "Omarchy Settings", "\u00b0C", "\u00b0F", "CR", "CW", "P1", "P2"}
 
 
 def _copy(s):
@@ -230,7 +230,7 @@ def extract_keys():
     # the Hub rail's nav + group names are data-driven, so I18n.tr() wraps them by
     # variable, not literal; pull them from Hub.qml's groups array (unquoted
     # `name: "..."`, so the quoted-key kanji jpName map is not matched).
-    hub = os.path.join(REPO, "ryoku", "hub", "quickshell", "Hub.qml")
+    hub = os.path.join(REPO, "omarchy", "hub", "quickshell", "Hub.qml")
     if os.path.isfile(hub):
         text = open(hub, encoding="utf-8", errors="ignore").read()
         for body in re.findall(r'\bname:\s*"([^"]+)"', text):
@@ -239,7 +239,7 @@ def extract_keys():
                 keys.add(s)
     # each page declares its title/eyebrow/blurb as string properties, wrapped by
     # variable at render, so pull the literals from the page files.
-    pages = os.path.join(REPO, "ryoku", "hub", "quickshell", "pages")
+    pages = os.path.join(REPO, "omarchy", "hub", "quickshell", "pages")
     if os.path.isdir(pages):
         for f in os.listdir(pages):
             if not f.endswith(".qml"):
@@ -520,12 +520,12 @@ def google_translate_all(texts, tl, workers=4):
 
 
 # ── glossary: the domain knowledge Google cannot have and an LLM can ──────────
-# Ryoku is a Linux/Wayland desktop shell, so its words carry software senses, not
+# Omarchy Settings is a Linux/Wayland desktop shell, so its words carry software senses, not
 # everyday ones. KEEP stays verbatim in every language; SENSE disambiguates the
 # words a generic translator gets wrong ("Shell" -> command-line shell, never a
 # seashell). Both are injected into the LLM prompt.
 KEEP = [
-    "Ryoku", "Wi-Fi", "Bluetooth", "GPU", "CPU", "RAM", "VPN", "SSID", "DNS",
+    "Omarchy Settings", "Wi-Fi", "Bluetooth", "GPU", "CPU", "RAM", "VPN", "SSID", "DNS",
     "IP", "MAC", "USB", "HDMI", "RGB", "PID", "OSD", "QR", "PipeWire",
     "PulseAudio", "Wayland", "Hyprland", "Niri", "Sway", "systemd",
     "opencode", "codex", "Whisper", "gpu-screen-recorder",
@@ -562,7 +562,7 @@ SENSE = {
 def build_prompt(lang_name, chunk):
     senses = "".join(f'    - "{t}": {d}\n' for t, d in SENSE.items())
     return (
-        f"You translate UI strings for Ryoku, a Linux/Wayland desktop shell "
+        f"You translate UI strings for Omarchy Settings, a Linux/Wayland desktop shell "
         f"(status bars, launcher, control center, notifications, settings). "
         f"Translate from English into {lang_name}.\n"
         "Rules:\n"
@@ -588,8 +588,8 @@ def _cfg_home():
     return os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
 
 
-LLM_CFG = os.path.join(_cfg_home(), "ryoku", "i18n-llm.json")
-GEN_DIR = os.path.join(_cfg_home(), "ryoku", "i18n")
+LLM_CFG = os.path.join(_cfg_home(), "omarchy", "i18n-llm.json")
+GEN_DIR = os.path.join(_cfg_home(), "omarchy", "i18n")
 
 LLM_CFG_TEMPLATE = {
     "_help": ("Paste your API key into \"key\". The default is OpenRouter "
@@ -655,7 +655,7 @@ def llm_call(cfg, prompt):
         body = {"model": model, "max_tokens": 8192,
                 "messages": [{"role": "user", "content": prompt}]}
         headers = {"Authorization": "Bearer " + key, "content-type": "application/json",
-                   "X-Title": "Ryoku i18n",
+                   "X-Title": "Omarchy Settings i18n",
                    "HTTP-Referer": "https://github.com/noctalia-dev"}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
     try:
@@ -868,7 +868,7 @@ def cmd_check(argv):
 
 
 def cmd_llm(langs):
-    """Full LLM generation into the layered config overlay (~/.config/ryoku/i18n)."""
+    """Full LLM generation into the layered config overlay (~/.config/omarchy/i18n)."""
     seed_llm_cfg()
     cfg = load_llm_cfg()
     if not cfg.get("key"):

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // Every test in this package renders against a box that has every optional
@@ -26,10 +26,10 @@ func withoutProgram(t *testing.T, name string) {
 // binds.lua never registers it, and a rebind the user recorded for it is
 // overruled the same way: the lookup is keyed by the shipped chord.
 func TestAbsentProgramSwitchesItsBindOff(t *testing.T) {
-	withoutProgram(t, "ryoku-rashin")
+	withoutProgram(t, "omarchy-settings-rashin")
 	got := string(renderRebinds(Overrides{KeybindRebinds: map[string]string{"ALT + Space": "SUPER + A"}}))
 	if !strings.Contains(got, `["ALT + Space"] = false`) {
-		t.Fatalf("Ask chord still registered without ryoku-rashin:\n%s", got)
+		t.Fatalf("Ask chord still registered without omarchy-settings-rashin:\n%s", got)
 	}
 	if strings.Contains(got, `"SUPER + A"`) {
 		t.Fatalf("a rebind of an absent program's bind leaked into the table:\n%s", got)

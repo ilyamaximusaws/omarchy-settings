@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 type niriImportMetadata struct {
@@ -36,10 +36,10 @@ type niriImportLoss struct {
 type niriImportConflict struct {
 	Combo string `json:"combo"`
 	Norm  string `json:"norm"`
-	Ryoku struct {
+	Native struct {
 		Action string `json:"action"`
 		Desc   string `json:"desc"`
-	} `json:"ryoku"`
+	} `json:"omarchy"`
 	Mine struct {
 		Raw  string `json:"raw"`
 		Desc string `json:"desc"`

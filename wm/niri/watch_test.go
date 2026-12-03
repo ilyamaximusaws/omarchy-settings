@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // foldEvents runs one or more niri events through the session fold and returns

@@ -1,6 +1,7 @@
 import QtQuick
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui.Singletons
 
+import "../Singletons"
 Item {
     id: root
 

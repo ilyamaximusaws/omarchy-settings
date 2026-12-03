@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // wlopm is the small protocol client for zwlr-output-power-management-v1,
@@ -1840,7 +1840,7 @@ func touchpadOn(pads []inputDevice) bool {
 // touchpadNotify shows the toast the FN key gives. A var so the tests stay
 // silent, and a swallowed error so a session with no notify-send is fine.
 var touchpadNotify = func(title, body string) {
-	_ = exec.Command("notify-send", "-a", "Ryoku", title, body).Run()
+	_ = exec.Command("notify-send", "-a", "Omarchy Settings", title, body).Run()
 }
 
 // setBorderPalette carries the live palette's border colours to the running
@@ -1999,7 +1999,7 @@ func outputCyclePath() string {
 	if dir == "" {
 		dir = filepath.Join(os.Getenv("HOME"), ".local", "state")
 	}
-	return filepath.Join(dir, "ryoku", "wayfire-output-cycle")
+	return filepath.Join(dir, "omarchy-settings", "wayfire-output-cycle")
 }
 
 func readCyclePosition() int {
@@ -2043,7 +2043,7 @@ func scratchStatePath() string {
 	if dir == "" {
 		dir = filepath.Join(os.Getenv("HOME"), ".local", "state")
 	}
-	return filepath.Join(dir, "ryoku", "wayfire-scratchpad.json")
+	return filepath.Join(dir, "omarchy-settings", "wayfire-scratchpad.json")
 }
 
 func readScratchState() scratchState {

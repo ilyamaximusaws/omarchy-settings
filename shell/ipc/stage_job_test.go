@@ -84,7 +84,7 @@ func TestStageGenerateRunsNeededStepsTransactionally(t *testing.T) {
 	home := stageHome(t)
 	logFile := writeStageStub(t)
 	t.Setenv("STAGE_STUB_DEPTH", "1")
-	configDir := filepath.Join(home, ".config", "ryoku")
+	configDir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestStageGenerateSkipsReadySteps(t *testing.T) {
 	home := stageHome(t)
 	logFile := writeStageStub(t)
 	t.Setenv("STAGE_STUB_DEPTH", "1")
-	configDir := filepath.Join(home, ".config", "ryoku")
+	configDir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestStageFailedStepKeepsOldFilesAndNeverRetries(t *testing.T) {
 	logFile := writeStageStub(t)
 	t.Setenv("STAGE_STUB_FAIL_CMD", "inpaint")
 	t.Setenv("STAGE_STUB_FAIL_LINE", "fill exploded")
-	configDir := filepath.Join(home, ".config", "ryoku")
+	configDir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +342,7 @@ func TestStageForceCancelFreesRunnerAndBlocksLateCommit(t *testing.T) {
 func TestStageRefreshCutAlsoRefillsParallax(t *testing.T) {
 	home := stageHome(t)
 	logFile := writeStageStub(t)
-	configDir := filepath.Join(home, ".config", "ryoku")
+	configDir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +367,7 @@ func TestStageRefreshCutAlsoRefillsParallax(t *testing.T) {
 
 func TestStageReadinessStates(t *testing.T) {
 	home := stageHome(t)
-	configDir := filepath.Join(home, ".config", "ryoku")
+	configDir := filepath.Join(home, ".config", "omarchy-settings")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -590,7 +590,7 @@ func TestStageStrayEngineMatch(t *testing.T) {
 	}{
 		{"engine cut into a job dir", argv("bash", engine, "cut", "/w/a.png", root+"a/.job-3/subject.png", "--model", "u2netp"), true},
 		{"engine inpaint", argv("bash", engine, "inpaint", "/w/a.png", root+"a/subject.png", root+"a/.job-3/background.png"), true},
-		{"checkout engine by name", argv("bash", "/home/u/ryoku/shell/scripts/ryostage", "depth", "/w/a.png", root+"a/.job-1/depth.png"), true},
+		{"checkout engine by name", argv("bash", "/home/u/omarchy/shell/scripts/ryostage", "depth", "/w/a.png", root+"a/.job-1/depth.png"), true},
 		{"editor on a stage file", argv("nvim", root+"a/ryostage-notes.txt"), false},
 		{"viewer on a cut", argv("imv", root+"a/subject.png"), false},
 		{"engine download", argv("bash", engine, "install", "u2netp"), false},

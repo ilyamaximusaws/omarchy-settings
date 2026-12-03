@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // apply and defaults: the write half of the seam for wayfire. apply composes
@@ -19,7 +19,7 @@ import (
 // overlays user values on. A write is followed by a reload of the running
 // Wayfire (reloadRunning), so ReloadNeeded stays false: the caller has nothing
 // left to do. With --preview apply writes nothing and only reports the losses,
-// which is what `ryoku wm use wayfire` shows a user as the cost of switching.
+// which is what `omarchy wm use wayfire` shows a user as the cost of switching.
 
 // runApply composes wayfire.ini and prints an ApplyReport. With --preview it
 // writes nothing (empty Written) but still walks the store for the unhonored
@@ -118,7 +118,7 @@ func compose(s wayfireStore) ([]byte, error) {
 	defaultsPath := shareDefaultsPath()
 	base, err := os.ReadFile(defaultsPath)
 	if err != nil {
-		return nil, fmt.Errorf("shipped wayfire defaults at %s (ryoku-desktop-wayfire ships them): %w", defaultsPath, err)
+		return nil, fmt.Errorf("shipped wayfire defaults at %s (omarchy-settings-desktop-wayfire ships them): %w", defaultsPath, err)
 	}
 	layers := []iniDoc{parseIni(base)}
 	layers = append(layers, renderStoreIni(s))
@@ -156,7 +156,7 @@ func renderStoreIni(s wayfireStore) iniDoc {
 	d.set("core", "focus_button_with_modifiers", boolText(w.Focus.WithModifiers))
 	d.set("core", "focus_buttons_passthrough", boolText(w.Focus.PassThrough))
 
-	// Tiling keeps Ryoku's dialogs and full-page apps (the Hub, file pickers)
+	// Tiling keeps Omarchy Settings's dialogs and full-page apps (the Hub, file pickers)
 	// floating: they are sized by the built-in window rules, which simple-tile
 	// would otherwise override the moment it attaches them.
 	tile := "none"
@@ -198,19 +198,19 @@ func renderStoreIni(s wayfireStore) iniDoc {
 	d.set("decoration", "active_color", iniColor(active))
 	d.set("decoration", "inactive_color", iniColor(inactive))
 
-	if wayfirePluginAvailable("ryoku-decor") {
-		d.set("ryoku-decor", "radius", strconv.Itoa(a.Rounding))
-		d.set("ryoku-decor", "corner_power", numText(a.RoundingPower))
-		d.set("ryoku-decor", "border_width", strconv.Itoa(a.BorderSize))
-		d.set("ryoku-decor", "active_color", iniColor(active))
-		d.set("ryoku-decor", "inactive_color", iniColor(inactive))
-		d.set("ryoku-decor", "shadow_enabled", boolText(a.ShadowEnabled))
-		d.set("ryoku-decor", "shadow_radius", strconv.Itoa(a.ShadowRange))
-		d.set("ryoku-decor", "shadow_spread", strconv.Itoa(a.ShadowSpread))
-		d.set("ryoku-decor", "shadow_offset_x", strconv.Itoa(a.ShadowOffsetX))
-		d.set("ryoku-decor", "shadow_offset_y", strconv.Itoa(a.ShadowOffsetY))
-		d.set("ryoku-decor", "shadow_color", iniShadowColor(a.ShadowColor))
-		d.set("ryoku-decor", "ignore_views", w.Decoration.IgnoreViews)
+	if wayfirePluginAvailable("omarchy-settings-decor") {
+		d.set("omarchy-settings-decor", "radius", strconv.Itoa(a.Rounding))
+		d.set("omarchy-settings-decor", "corner_power", numText(a.RoundingPower))
+		d.set("omarchy-settings-decor", "border_width", strconv.Itoa(a.BorderSize))
+		d.set("omarchy-settings-decor", "active_color", iniColor(active))
+		d.set("omarchy-settings-decor", "inactive_color", iniColor(inactive))
+		d.set("omarchy-settings-decor", "shadow_enabled", boolText(a.ShadowEnabled))
+		d.set("omarchy-settings-decor", "shadow_radius", strconv.Itoa(a.ShadowRange))
+		d.set("omarchy-settings-decor", "shadow_spread", strconv.Itoa(a.ShadowSpread))
+		d.set("omarchy-settings-decor", "shadow_offset_x", strconv.Itoa(a.ShadowOffsetX))
+		d.set("omarchy-settings-decor", "shadow_offset_y", strconv.Itoa(a.ShadowOffsetY))
+		d.set("omarchy-settings-decor", "shadow_color", iniShadowColor(a.ShadowColor))
+		d.set("omarchy-settings-decor", "ignore_views", w.Decoration.IgnoreViews)
 	}
 
 	d.set("blur", "blur_by_default", w.Blur.BlurByDefault)
@@ -266,7 +266,7 @@ func renderStoreIni(s wayfireStore) iniDoc {
 	d.set("vswipe", "fingers", strconv.Itoa(in.SwipeFingers))
 
 	for i, cmd := range s.Autostart {
-		d.set("autostart", fmt.Sprintf("ryoku_%02d", i), strings.TrimSpace(cmd.Command))
+		d.set("autostart", fmt.Sprintf("om_%02d", i), strings.TrimSpace(cmd.Command))
 	}
 
 	d.overlay(genWindowRules(s))
@@ -302,13 +302,13 @@ func renderStoreIni(s wayfireStore) iniDoc {
 // list and only an off or unavailable plugin is carved out. Its options section
 // goes with it so the generated config describes only plugins Wayfire will load.
 func adjustPlugins(d *iniDoc, s wayfireStore) {
-	decorAvailable := wayfirePluginAvailable("ryoku-decor")
+	decorAvailable := wayfirePluginAvailable("omarchy-settings-decor")
 	sections := d.sections[:0]
 	for _, sec := range d.sections {
 		disabled := sec.name == "animate" && !s.Appearance.Animations ||
 			sec.name == "blur" && !s.Appearance.BlurEnabled ||
 			sec.name == "wobbly" && !s.Appearance.WobblyWindows ||
-			sec.name == "ryoku-decor" && !decorAvailable
+			sec.name == "omarchy-settings-decor" && !decorAvailable
 		if !disabled {
 			sections = append(sections, sec)
 		}
@@ -335,7 +335,7 @@ func adjustPlugins(d *iniDoc, s wayfireStore) {
 		if p == "wobbly" && !s.Appearance.WobblyWindows {
 			continue
 		}
-		if p == "ryoku-decor" {
+		if p == "omarchy-settings-decor" {
 			if !decorAvailable || haveDecor {
 				continue
 			}
@@ -351,7 +351,7 @@ func adjustPlugins(d *iniDoc, s wayfireStore) {
 				break
 			}
 		}
-		plugins = slices.Insert(plugins, at, "ryoku-decor")
+		plugins = slices.Insert(plugins, at, "omarchy-settings-decor")
 	}
 	// A list nothing changed keeps the defaults' own spelling.
 	if !present || !slices.Equal(plugins, listed) {
@@ -360,7 +360,7 @@ func adjustPlugins(d *iniDoc, s wayfireStore) {
 
 	if decorAvailable {
 		// Keep the stock plugin for title bars and buttons on server-decorated
-		// views, but its border would double Ryoku's ring.
+		// views, but its border would double Omarchy Settings's ring.
 		d.set("decoration", "border_size", "0")
 	}
 }
@@ -576,7 +576,7 @@ var appearanceEmittedWithDecor = map[string]bool{
 }
 
 func appearanceEmitted() map[string]bool {
-	if wayfirePluginAvailable("ryoku-decor") {
+	if wayfirePluginAvailable("omarchy-settings-decor") {
 		return appearanceEmittedWithDecor
 	}
 	return appearanceEmittedWithoutDecor
@@ -587,9 +587,9 @@ func appearanceReason(leaf string) string {
 	case leaf == "rounding" || leaf == "roundingPower" ||
 		leaf == "shadowEnabled" || leaf == "shadowRange" || leaf == "shadowColor" ||
 		leaf == "shadowOffsetX" || leaf == "shadowOffsetY" || leaf == "shadowSpread":
-		return "The Ryoku window decor plugin is missing; it ships with ryoku-desktop-wayfire."
+		return "The Omarchy Settings window decor plugin is missing; it ships with omarchy-settings-desktop-wayfire."
 	case strings.HasPrefix(leaf, "shadow"):
-		return "The Ryoku window decor plugin has no matching control for this shadow setting."
+		return "The Omarchy Settings window decor plugin has no matching control for this shadow setting."
 	case leaf == "inactiveOpacity":
 		return "Wayfire can set one opacity when a window opens, but cannot change it when focus moves."
 	case strings.HasSuffix(leaf, "Opacity") || leaf == "fullscreenOpacity":

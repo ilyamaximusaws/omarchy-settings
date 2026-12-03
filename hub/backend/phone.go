@@ -64,7 +64,7 @@ func runPhone(args []string) error {
 	case "off":
 		return privileged("phone", "disable")
 	case "plan-enable", "plan-disable":
-		cmd := exec.Command("ryoku-host", "phone", args[0])
+		cmd := exec.Command("omarchy-settings-host", "phone", args[0])
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("phone %s: %s", args[0], strings.TrimSpace(string(out)))
@@ -86,7 +86,7 @@ func runPhone(args []string) error {
 }
 
 func readHubPhoneStatus() (hubPhoneStatus, error) {
-	out, err := exec.Command("ryoku-host", "phone", "status").CombinedOutput()
+	out, err := exec.Command("omarchy-settings-host", "phone", "status").CombinedOutput()
 	if err != nil {
 		return hubPhoneStatus{}, fmt.Errorf("phone status: %s", strings.TrimSpace(string(out)))
 	}

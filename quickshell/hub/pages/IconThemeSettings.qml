@@ -1,8 +1,9 @@
 import QtQuick
 import Quickshell.Io
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
+import "../Singletons"
 // General's app-icon choice. The backend owns discovery, validation and every
 // toolkit write; this surface only presents that catalogue and its applied value.
 Item {
@@ -29,7 +30,7 @@ Item {
             return;
         root.error = "";
         root.applying = true;
-        applyTheme.command = ["ryoku-hub", "desktop", "icon-theme", "set", theme];
+        applyTheme.command = ["omarchy-settings-hub", "desktop", "icon-theme", "set", theme];
         applyTheme.running = false;
         applyTheme.running = true;
     }
@@ -37,7 +38,7 @@ Item {
     Process {
         id: catalog
         running: false
-        command: ["ryoku-hub", "desktop", "icons"]
+        command: ["omarchy-settings-hub", "desktop", "icons"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -65,7 +66,7 @@ Item {
     Process {
         id: currentTheme
         running: false
-        command: ["ryoku-hub", "desktop", "icon-theme"]
+        command: ["omarchy-settings-hub", "desktop", "icon-theme"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -108,7 +109,7 @@ Item {
             label: I18n.tr("Icon theme")
             desc: root.error !== ""
                 ? root.error
-                : I18n.tr("The installed icon set used by apps and the Ryoku shell.")
+                : I18n.tr("The installed icon set used by apps and the OmarchySettings shell.")
 
             PickBar {
                 anchors.fill: parent

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 type refreshMask uint8

@@ -1,9 +1,10 @@
+import "../Singletons"
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Ryoku.Ui
-import Ryoku.Ui.Singletons
+import OmarchySettings.Ui
+import OmarchySettings.Ui.Singletons
 
 Popup {
     id: dialog
@@ -128,7 +129,7 @@ Popup {
                     font.letterSpacing: Tokens.trackMark
                 }
                 Text {
-                    text: I18n.tr("A separate Ryoku account")
+                    text: I18n.tr("A separate OmarchySettings account")
                     color: Tokens.ink
                     font.family: Tokens.display
                     font.pixelSize: Tokens.fValue

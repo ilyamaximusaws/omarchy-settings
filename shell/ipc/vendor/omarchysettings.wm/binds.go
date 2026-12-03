@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// The shipped Ryoku bind catalogue: one neutral list of every keybind the
+// The shipped Omarchy Settings bind catalogue: one neutral list of every keybind the
 // desktop offers, described by what it does rather than by any compositor's
 // binding language. A provider reads this catalogue, resolves the user's
 // rebinds, marks what its compositor cannot honour, and reports the result as
@@ -24,7 +24,7 @@ type BindKind string
 
 const (
 	BindWM     BindKind = "wm"     // the window manager performs it
-	BindShell  BindKind = "shell"  // the Ryoku shell performs it
+	BindShell  BindKind = "shell"  // the Omarchy Settings shell performs it
 	BindApp    BindKind = "app"    // it launches or focuses an app
 	BindCustom BindKind = "custom" // a compositor's own bind, outside the shared set
 )
@@ -71,7 +71,7 @@ func DisabledSet(list []string) map[string]bool {
 	return out
 }
 
-// CatalogBind is one shipped Ryoku bind, compositor-neutral. It is the raw
+// CatalogBind is one shipped Omarchy Settings bind, compositor-neutral. It is the raw
 // material a provider turns into a BindRow.
 type CatalogBind struct {
 	ID       string
@@ -113,10 +113,10 @@ func (c CatalogBind) Missing(has func(string) bool) string {
 // IrisCloseCheck succeeds when the iRiS frame is the bar style and its close
 // confirmation is switched on, so a close bind can ask the shell first and fall
 // through to the compositor. QmlEnv is the module path a bind-spawned qs
-// surface needs: it never passes through ryoku-shell's daemon, which is what
+// surface needs: it never passes through omarchy-settings-shell's daemon, which is what
 // injects the path into the configs it supervises. Both are shell strings the
 // emitting providers concatenate into a spawn command.
-const IrisCloseCheck = `jq -e '(.barStyle // "qsbar") == "iris" and .inir.closeConfirm.enabled == true' "${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/shell.json" >/dev/null 2>&1`
+const IrisCloseCheck = `jq -e '(.barStyle // "qsbar") == "iris" and .inir.closeConfirm.enabled == true' "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json" >/dev/null 2>&1`
 
 const QmlEnv = `env QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml" QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"`
 
@@ -209,7 +209,7 @@ var catalogue = []CatalogBind{
 
 	// Shell
 	{ID: "shell.launcher", Category: "Shell", Label: "App launcher", Chord: "SUPER + Space", Kind: BindShell},
-	{ID: "shell.ask", Category: "Shell", Label: "Ask Rashin", Hint: "AI chat bar", Chord: "ALT + Space", Kind: BindShell, Needs: "ryoku-rashin"},
+	{ID: "shell.ask", Category: "Shell", Label: "Ask Rashin", Hint: "AI chat bar", Chord: "ALT + Space", Kind: BindShell, Needs: "omarchy-settings-rashin"},
 	{ID: "shell.rashin", Category: "Shell", Label: "Rashin", Hint: "The AI companion app; a second press focuses it", Chord: "SUPER + ALT + Space", Kind: BindShell, Needs: "rashin-app"},
 	{ID: "shell.cheatsheet", Category: "Shell", Label: "Kit", Hint: "Press again to close", Chord: "SUPER + K", Kind: BindShell},
 	{ID: "shell.gamebar", Category: "Shell", Label: "Game Bar", Hint: "Capture, performance and tasks over a fullscreen game", Chord: "SUPER + SHIFT + G", Kind: BindShell},
@@ -223,7 +223,7 @@ var catalogue = []CatalogBind{
 	{ID: "shell.visualizerOverlay", Category: "Shell", Label: "Visualiser over windows", Hint: "Raise it above windows; again to flip back", Chord: "SUPER + SHIFT + M", Kind: BindShell},
 	{ID: "shell.visualizerPlace", Category: "Shell", Label: "Place the visualiser", Hint: "Drag the ring or orb into place", Chord: "SUPER + ALT + M", Kind: BindShell},
 	{ID: "shell.voice", Category: "Shell", Label: "Voice typing", Hint: "Speech to text; tap again to stop", Chord: "SUPER + grave", Kind: BindShell},
-	{ID: "shell.settings", Category: "Shell", Label: "Ryoku settings", Chord: "SUPER + comma", Kind: BindShell},
+	{ID: "shell.settings", Category: "Shell", Label: "Omarchy Settings settings", Chord: "SUPER + comma", Kind: BindShell},
 	{ID: "shell.stageEditor", Category: "Shell", Label: "Stage Editor", Hint: "Edit the desktop on the focused screen", Chord: "SUPER + SHIFT + D", Kind: BindShell},
 	{ID: "shell.screenshot", Category: "Shell", Label: "Capture", Hint: "Screenshot and recording", Chord: "SUPER + SHIFT + S", Kind: BindShell},
 	{ID: "shell.screenshotPrint", Category: "Shell", Label: "Screenshot", Chord: "Print", Kind: BindShell},

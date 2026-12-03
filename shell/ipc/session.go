@@ -7,7 +7,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // session.go runs the session power actions the confirmation dialog triggers.
@@ -42,7 +42,7 @@ func callLogin1Power(method string) error {
 func (d *daemon) startSession() {
 	d.registerCall("session.logout", func(json.RawMessage) (any, error) {
 		if err := d.wmc.Act(wm.ActionSessionExit); err != nil {
-			log.Printf("ryoku-shell: session logout: %v", err)
+			log.Printf("omarchy-settings-shell: session logout: %v", err)
 		}
 		return map[string]any{"ok": true}, nil
 	})
@@ -60,12 +60,12 @@ func (d *daemon) startSession() {
 func runSessionAction(action string) {
 	method, ok := sessionActionMethod(action)
 	if !ok {
-		log.Printf("ryoku-shell: unknown session action %q", action)
+		log.Printf("omarchy-settings-shell: unknown session action %q", action)
 		return
 	}
 	go func() {
 		if err := login1PowerCall(method); err != nil {
-			log.Printf("ryoku-shell: session %s: %v", action, err)
+			log.Printf("omarchy-settings-shell: session %s: %v", action, err)
 		}
 	}()
 }

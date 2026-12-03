@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	wm "ryoku-wm"
+	wm "omarchysettings.wm"
 )
 
 // outputs is the display page's backend. It enumerates the connected screens
@@ -27,16 +27,16 @@ import (
 // the Resolution list instead of retyped. They stage into the page's draft;
 // Apply stays the single path that touches the displays.
 //
-//	ryoku-hub outputs                 list the connected outputs (JSON)
-//	ryoku-hub outputs apply <json>    apply an output layout, print the report
-//	ryoku-hub outputs profiles        list saved profiles and whether each matches
-//	ryoku-hub outputs save <n> <json> save a profile and apply it
-//	ryoku-hub outputs load <n>        apply a saved profile
-//	ryoku-hub outputs rm <n>          delete a saved profile
-//	ryoku-hub outputs presets         list saved resolution presets (JSON)
-//	ryoku-hub outputs preset-save <n> <WxH@Hz> <scale>
+//	omarchy-settings-hub outputs                 list the connected outputs (JSON)
+//	omarchy-settings-hub outputs apply <json>    apply an output layout, print the report
+//	omarchy-settings-hub outputs profiles        list saved profiles and whether each matches
+//	omarchy-settings-hub outputs save <n> <json> save a profile and apply it
+//	omarchy-settings-hub outputs load <n>        apply a saved profile
+//	omarchy-settings-hub outputs rm <n>          delete a saved profile
+//	omarchy-settings-hub outputs presets         list saved resolution presets (JSON)
+//	omarchy-settings-hub outputs preset-save <n> <WxH@Hz> <scale>
 //	                                  store one monitor's mode and scale
-//	ryoku-hub outputs preset-rm <n>   delete a preset
+//	omarchy-settings-hub outputs preset-rm <n>   delete a preset
 
 // outputRow is one output as the display editor reads it: the seam's Output plus
 // the physical width, height and refresh parsed from the current mode, since the
@@ -162,7 +162,7 @@ func applyLayout(layout []wm.OutputLayout) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp("", "ryoku-outputs-*.json")
+	f, err := os.CreateTemp("", "omarchy-settings-outputs-*.json")
 	if err != nil {
 		return err
 	}
@@ -215,10 +215,10 @@ func publishGreeterPrimary(layout []wm.OutputLayout) {
 }
 
 func greeterPrimaryPath() string {
-	if p := os.Getenv("RYOKU_GREETER_PRIMARY_FILE"); p != "" {
+	if p := os.Getenv("OMARCHY_SETTINGS_GREETER_PRIMARY_FILE"); p != "" {
 		return p
 	}
-	return "/var/lib/ryoku/greeter-primary"
+	return "/var/lib/omarchy/greeter-primary"
 }
 func parseLayout(raw string) ([]wm.OutputLayout, error) {
 	var layout []wm.OutputLayout
@@ -238,7 +238,7 @@ type outputProfile struct {
 	Matches bool   `json:"matches"`
 }
 
-func profilesDir() string { return filepath.Join(ryokuConfigDir(), "output-profiles") }
+func profilesDir() string { return filepath.Join(appConfigDir(), "output-profiles") }
 
 // profileName rejects a name that would escape the profiles dir, since it comes
 // from a text field.
@@ -395,7 +395,7 @@ type outputPreset struct {
 	Scale float64 `json:"scale"`
 }
 
-func presetsDir() string { return filepath.Join(ryokuConfigDir(), "output-presets") }
+func presetsDir() string { return filepath.Join(appConfigDir(), "output-presets") }
 
 func savePreset(name, mode, scale string) error {
 	n, err := profileName(name)

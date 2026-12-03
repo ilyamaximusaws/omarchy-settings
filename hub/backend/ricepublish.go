@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// Rice authoring stays in Ryoku Settings. Remote catalogue and install
+// Rice authoring stays in Omarchy Settings. Remote catalogue and install
 // ownership belongs exclusively to Ryostore.
 
 // productFile is one row of a RyoStore product manifest's files[]: a payload
@@ -89,7 +89,7 @@ type riceRegistry struct {
 const riceStoreVersion = "1.0.0"
 
 func extrasReleaseURL(asset string) string {
-	return "https://github.com/ryoku-dev/ryostore/releases/download/rices/" + asset
+	return "https://github.com/omarchy-settings-dev/ryostore/releases/download/rices/" + asset
 }
 
 // publishRice lays a local rice into a catalogue checkout's store structure as
@@ -209,7 +209,7 @@ func publishRice(slug, storeDir string) error {
 		ID:          slug,
 		Category:    "rices",
 		Version:     riceStoreVersion,
-		Destination: "ryoku/rices/" + slug,
+		Destination: "omarchy/rices/" + slug,
 		Slug:        r.Slug,
 		Name:        r.Name,
 		Author:      r.Author,

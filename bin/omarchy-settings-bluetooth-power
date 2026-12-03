@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 
-state_file="${RYOKU_BLUETOOTH_STATE_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/ryoku/bluetooth-power}"
+state_file="${OMARCHY_SETTINGS_BLUETOOTH_STATE_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/bluetooth-power}"
 
 save_state() {
   local state=$1 dir tmp
@@ -39,7 +39,7 @@ powered_off() {
 }
 
 # after a bluetoothd restart the controller can register seconds late and AutoEnable answers Busy
-wait_seconds=${RYOKU_BLUETOOTH_WAIT:-15}
+wait_seconds=${OMARCHY_SETTINGS_BLUETOOTH_WAIT:-15}
 
 retry_until_deadline() {
   local deadline=$((SECONDS + wait_seconds))
@@ -114,7 +114,7 @@ case ${1:-} in
     command -v bluetoothctl >/dev/null 2>&1 && powered
     ;;
   *)
-    echo 'Usage: ryoku-bluetooth-power <on|off|toggle|restore|state|is-on>' >&2
+    echo 'Usage: omarchy-settings-bluetooth-power <on|off|toggle|restore|state|is-on>' >&2
     exit 2
     ;;
 esac

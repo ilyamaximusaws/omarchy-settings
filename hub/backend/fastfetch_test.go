@@ -24,7 +24,7 @@ const sampleFF = `{
   "modules": [
     "break",
     { "type": "title", "format": "{user-name}@{host-name}" },
-    { "type": "custom", "format": "\u001b[38;2;226;52;42m■\u001b[0m \u001b[38;2;143;135;112mRYOKU \u00b7 \u529b \u00b7 a hand-built {$RYOKU_BASE_OS} desktop\u001b[0m" },
+    { "type": "custom", "format": "\u001b[38;2;226;52;42m■\u001b[0m \u001b[38;2;143;135;112mRYOKU \u00b7 \u529b \u00b7 a hand-built {$OMARCHY_SETTINGS_BASE_OS} desktop\u001b[0m" },
     "break",
     { "type": "custom", "format": "\u001b[38;2;226;52;42m\u2500\u2500\u001b[0m \u001b[1;38;2;243;237;225mVITALS\u001b[0m \u001b[38;2;58;46;36m\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u001b[0m" },
     { "type": "cpu", "key": "CPU" },
@@ -50,8 +50,8 @@ func loadSample(t *testing.T) ffModel {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
-	t.Setenv("RYOKU_BASE_OS", "Void")
-	for _, path := range []string{filepath.Join(dir, "fastfetch"), filepath.Join(dir, "cache", "ryoku")} {
+	t.Setenv("OMARCHY_SETTINGS_BASE_OS", "Void")
+	for _, path := range []string{filepath.Join(dir, "fastfetch"), filepath.Join(dir, "cache", "omarchy-settings")} {
 		if err := os.MkdirAll(path, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -81,10 +81,10 @@ func TestFastfetchJapaneseGlossPreference(t *testing.T) {
 	if !fastfetchJapaneseGlossEnabled() {
 		t.Fatal("missing setting should preserve the current Japanese gloss")
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "ryoku"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "ryoku", "shell.json"), []byte(`{"showJapaneseGloss":false}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "omarchy-settings", "shell.json"), []byte(`{"showJapaneseGloss":false}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if fastfetchJapaneseGlossEnabled() {
@@ -299,7 +299,7 @@ func writeTestEmblem(t *testing.T, path string) {
 
 func TestDitherLogoBakesTwoColourThenIsIdempotent(t *testing.T) {
 	dir := t.TempDir()
-	src := filepath.Join(dir, "ryoku-logo.png")
+	src := filepath.Join(dir, "omarchy-settings-logo.png")
 	writeTestEmblem(t, src)
 
 	baked, err := ditherFastfetchLogo("on", src)
@@ -431,7 +431,7 @@ func TestWriteEffectiveFastfetchUsesPersistedPaletteMode(t *testing.T) {
 
 func TestWallpaperEffectiveUsesLivePaletteAndRecolorRoles(t *testing.T) {
 	loadSample(t)
-	config := `// ryoku:recolor keys=primary title=foreground output=onSurface
+	config := `// omarchy:recolor keys=primary title=foreground output=onSurface
 {
   "logo": {"type":"none"},
   "display":{"color":{"keys":"38;2;226;52;42","title":"38;2;243;237;225","output":"#cec7c4"}},
@@ -669,7 +669,7 @@ func TestShippedRiceTaglinesNameTheRunningDistribution(t *testing.T) {
 		}
 		dir := t.TempDir()
 		t.Setenv("XDG_CONFIG_HOME", dir)
-		t.Setenv("RYOKU_BASE_OS", "Void")
+		t.Setenv("OMARCHY_SETTINGS_BASE_OS", "Void")
 		if err := os.MkdirAll(filepath.Join(dir, "fastfetch"), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -691,7 +691,7 @@ func TestFastfetchRendererMarkerSurvivesSave(t *testing.T) {
 	if err := os.WriteFile(fastfetchPalettePath(), []byte(sampleWallpaperPalette), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	const marker = "// ryoku:renderer ryoku-filigree/bin/ryoku-fetch"
+	const marker = "// omarchy:renderer omarchy-settings-filigree/bin/omarchy-settings-fetch"
 	path := fastfetchConfigPath()
 	if err := os.WriteFile(path, []byte(marker+"\n"+sampleFF), 0o644); err != nil {
 		t.Fatal(err)
@@ -700,8 +700,8 @@ func TestFastfetchRendererMarkerSurvivesSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Renderer != "ryoku-filigree/bin/ryoku-fetch" {
-		t.Fatalf("renderer = %q, want ryoku-filigree/bin/ryoku-fetch", m.Renderer)
+	if m.Renderer != "omarchy-settings-filigree/bin/omarchy-settings-fetch" {
+		t.Fatalf("renderer = %q, want omarchy-settings-filigree/bin/omarchy-settings-fetch", m.Renderer)
 	}
 
 	built, err := buildFastfetch(m)
@@ -746,7 +746,7 @@ func TestFastfetchRendererMarkerSurvivesSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(saved), "ryoku:renderer") {
+	if strings.Contains(string(saved), "omarchy:renderer") {
 		t.Fatalf("plain preset gained a renderer marker:\n%s", saved)
 	}
 }
@@ -756,7 +756,7 @@ func TestFastfetchRecolorLineSurvivesSave(t *testing.T) {
 	if err := os.WriteFile(fastfetchPalettePath(), []byte(sampleWallpaperPalette), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	const line = "// ryoku:recolor keys=primary title=foreground output=onSurface"
+	const line = "// omarchy:recolor keys=primary title=foreground output=onSurface"
 	path := fastfetchConfigPath()
 	if err := os.WriteFile(path, []byte(line+"\n"+sampleFF), 0o644); err != nil {
 		t.Fatal(err)
@@ -806,7 +806,7 @@ func TestFastfetchRecolorLineSurvivesSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(rebuilt), "ryoku:recolor") {
+	if strings.Contains(string(rebuilt), "omarchy:recolor") {
 		t.Fatalf("plain config gained a recolor line:\n%s", rebuilt)
 	}
 }

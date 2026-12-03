@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Ryoku's shipped legend for the test: keybinds() reads this. SUPER+Q (close) is
+// Omarchy Settings's shipped legend for the test: keybinds() reads this. SUPER+Q (close) is
 // the chord the imported config shadows.
 const fxBinds = `local mod = "SUPER"
 local ok, rebinds = pcall(require, "rebinds")
@@ -20,7 +20,7 @@ hl.bind(K(mod .. " + Q"), hl.dsp.window.close())      -- close window
 hl.bind(K(mod .. " + F"), hl.dsp.window.fullscreen()) -- fullscreen
 
 -- Apps
-hl.bind(K(mod .. " + Return"), hl.dsp.exec_cmd("ryoku-app terminal")) -- terminal
+hl.bind(K(mod .. " + Return"), hl.dsp.exec_cmd("omarchy-settings-app terminal")) -- terminal
 `
 
 // A migrating user's native hyprland.conf: a shadowing bind (Q), a couple of
@@ -30,7 +30,7 @@ hl.bind(K(mod .. " + Return"), hl.dsp.exec_cmd("ryoku-app terminal")) -- termina
 const fxHypr = `$mainMod = SUPER
 
 # apps
-bind = $mainMod, Q, exec, foot           # shadows Ryoku's close
+bind = $mainMod, Q, exec, foot           # shadows Omarchy Settings's close
 bind = $mainMod SHIFT, E, exec, thunar   # clean
 bind = $mainMod, T, togglefloating       # ingestable dispatcher
 bind = $mainMod, G, exec, gimp           # duplicate 1
@@ -161,8 +161,8 @@ func TestScanResultModel(t *testing.T) {
 	if shadow == nil || shadow.Kind != "shipped" {
 		t.Fatalf("q+super conflict = %+v, want kind shipped", shadow)
 	}
-	if shadow.Ryoku.Action != "close" {
-		t.Errorf("shadow ryoku.action = %q, want close", shadow.Ryoku.Action)
+	if shadow.Native.Action != "close" {
+		t.Errorf("shadow omarchy.action = %q, want close", shadow.Native.Action)
 	}
 	if !strings.Contains(shadow.Mine.Raw, "exec, foot") {
 		t.Errorf("shadow mine.raw = %q, want the foot bind", shadow.Mine.Raw)
@@ -231,7 +231,7 @@ func TestApplyIngestsAndUnbinds(t *testing.T) {
 	dec := decisions{
 		Source:    src,
 		Apps:      allApps(),
-		Conflicts: map[string]json.RawMessage{"q+super": json.RawMessage(`"mine"`), "g+super": json.RawMessage(`"ryoku"`)},
+		Conflicts: map[string]json.RawMessage{"q+super": json.RawMessage(`"mine"`), "g+super": json.RawMessage(`"omarchy"`)},
 	}
 	res, err := applyImport(dec)
 	if err != nil {
@@ -276,7 +276,7 @@ func TestApplyIngestsAndUnbinds(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := string(ul)
-	if !strings.Contains(u, "-- >>> ryoku-import "+res.Ts+" >>>") || !strings.Contains(u, "-- <<< ryoku-import <<<") {
+	if !strings.Contains(u, "-- >>> omarchy-settings-import "+res.Ts+" >>>") || !strings.Contains(u, "-- <<< omarchy-settings-import <<<") {
 		t.Errorf("user.lua missing the marked block:\n%s", u)
 	}
 	for _, want := range []string{
@@ -285,7 +285,7 @@ func TestApplyIngestsAndUnbinds(t *testing.T) {
 		`hl.monitor({ output = "eDP-1"`,
 		`hl.bind("SUPER + X", hl.dsp.window.move({ workspace = 3 }))`,
 		`hl.config({ general = { gaps_in = 3 } })`,
-		"-- ryoku-import (port by hand: somethingweird): bind = $mainMod, Z, somethingweird",
+		"-- omarchy-settings-import (port by hand: somethingweird): bind = $mainMod, Z, somethingweird",
 	} {
 		if !strings.Contains(u, want) {
 			t.Errorf("user.lua missing %q:\n%s", want, u)
@@ -300,7 +300,7 @@ func TestApplyIngestsAndUnbinds(t *testing.T) {
 
 	// the layer includes got the imported config in a marked block.
 	kitty, _ := os.ReadFile(filepath.Join(configHome(), "kitty", "user.conf"))
-	if !strings.Contains(string(kitty), "font_family JetBrains Mono") || !strings.Contains(string(kitty), "# >>> ryoku-import ") {
+	if !strings.Contains(string(kitty), "font_family JetBrains Mono") || !strings.Contains(string(kitty), "# >>> omarchy-settings-import ") {
 		t.Errorf("kitty/user.conf missing imported block:\n%s", kitty)
 	}
 }
@@ -400,9 +400,9 @@ func TestNormCombo(t *testing.T) {
 	}
 }
 
-// a conflict defaulting to "ryoku" (absent from decisions) drops the imported
-// bind and adds no unbind, so Ryoku's shipped chord is untouched.
-func TestApplyDefaultKeepsRyoku(t *testing.T) {
+// a conflict defaulting to "omarchy" (absent from decisions) drops the imported
+// bind and adds no unbind, so Omarchy Settings's shipped chord is untouched.
+func TestApplyDefaultKeepsOm(t *testing.T) {
 	importHome(t)
 	src := importSource(t)
 	dec := decisions{Source: src, Apps: map[string]appDecision{"hyprland": {Include: true}}}
@@ -411,12 +411,12 @@ func TestApplyDefaultKeepsRyoku(t *testing.T) {
 		t.Fatal(err)
 	}
 	if res.Unbinds != 0 {
-		t.Errorf("unbinds = %d, want 0 (default keeps Ryoku)", res.Unbinds)
+		t.Errorf("unbinds = %d, want 0 (default keeps Omarchy Settings)", res.Unbinds)
 	}
 	d, _ := readJSONMap(desktopStorePath())["desktop"].(map[string]any)
 	blob, _ := json.Marshal(d)
 	if strings.Contains(string(blob), `"value":"foot"`) {
-		t.Error("the shadowing foot bind was ingested despite defaulting to ryoku")
+		t.Error("the shadowing foot bind was ingested despite defaulting to omarchy")
 	}
 }
 
@@ -471,7 +471,7 @@ func TestTranslateBinds(t *testing.T) {
 }
 
 // "use mine" on a shadow whose dispatcher cannot be translated must NOT unbind
-// the shipped chord (that would leave a dead key); it keeps Ryoku's and records
+// the shipped chord (that would leave a dead key); it keeps Omarchy Settings's and records
 // the imported bind as unresolved instead.
 func TestApplyMineUnknownDispatcherNoUnbind(t *testing.T) {
 	importHome(t)
@@ -563,7 +563,7 @@ func TestProviderApplyUndoRoundTrip(t *testing.T) {
 		t.Fatalf("provider conflict unbind = %#v, reported %d", rows, res.Unbinds)
 	}
 	user, err := os.ReadFile(filepath.Join(cfg, "target", "user.kdl"))
-	if err != nil || !strings.Contains(string(user), "future-node") || !strings.Contains(string(user), "// >>> ryoku-import ") {
+	if err != nil || !strings.Contains(string(user), "future-node") || !strings.Contains(string(user), "// >>> omarchy-settings-import ") {
 		t.Fatalf("preserved include: %v\n%s", err, user)
 	}
 	if len(res.Unresolved) != 1 || !strings.Contains(res.Unresolved[0], "unknown") {
@@ -630,10 +630,10 @@ func TestSnapshotBestEffortUsesHostSeam(t *testing.T) {
 
 	snapshotBestEffort("20261011-120000")
 
-	if name != "ryoku-host" {
-		t.Fatalf("snapshot command = %q, want ryoku-host", name)
+	if name != "omarchy-settings-host" {
+		t.Fatalf("snapshot command = %q, want omarchy-settings-host", name)
 	}
-	want := []string{"snapshots", "create", "ryoku config import 20261011-120000"}
+	want := []string{"snapshots", "create", "omarchy config import 20261011-120000"}
 	if strings.Join(args, "\x00") != strings.Join(want, "\x00") {
 		t.Fatalf("snapshot args = %#v, want %#v", args, want)
 	}

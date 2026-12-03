@@ -11,23 +11,23 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Voxtype dictation backend for Ryoku Settings' Dictation page. Voxtype owns a
-// large config; Ryoku writes a minimal, schema-valid ~/.config/voxtype/config.toml
+// Voxtype dictation backend for Omarchy Settings' Dictation page. Voxtype owns a
+// large config; Omarchy Settings writes a minimal, schema-valid ~/.config/voxtype/config.toml
 // with the built-in hotkey off (the shell owns Super+` and drives `voxtype
 // record`), pins the Whisper engine + model, and manages the user service.
 // Models download and remove in-process, so the Hub never shells out to a
 // terminal. Only engines that work without a root binary swap are offered:
 // local Whisper, the installed Redux adapter, and a remote Whisper API.
 //
-//	ryoku-hub voxtype get             presets + current state as JSON
-//	ryoku-hub voxtype set <json>      apply a preset (writes config, manages service)
-//	ryoku-hub voxtype ensure          seed a default config + service (autostart)
-//	ryoku-hub voxtype download <key>  download a preset's model (streams progress)
-//	ryoku-hub voxtype rmmodel <key>   delete a preset's downloaded model
+//	omarchy-settings-hub voxtype get             presets + current state as JSON
+//	omarchy-settings-hub voxtype set <json>      apply a preset (writes config, manages service)
+//	omarchy-settings-hub voxtype ensure          seed a default config + service (autostart)
+//	omarchy-settings-hub voxtype download <key>  download a preset's model (streams progress)
+//	omarchy-settings-hub voxtype rmmodel <key>   delete a preset's downloaded model
 
 const (
 	voxtypePackage             = "voxtype-bin"
-	voxtypeManagedConfigMarker = "# Ryoku dictation config for Voxtype. Managed by Ryoku Settings > Dictation"
+	voxtypeManagedConfigMarker = "# Omarchy Settings dictation config for Voxtype. Managed by Omarchy Settings > Dictation"
 )
 
 // voxtypePreset is one dictation option the page offers. Lower-case fields map
@@ -284,7 +284,7 @@ func voxtypeDownload(key string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(filepath.Dir(target), ".ryoku-model-install-")
+	stage, err := os.MkdirTemp(filepath.Dir(target), ".omarchy-settings-model-install-")
 	if err != nil {
 		return err
 	}
@@ -332,9 +332,9 @@ func voxtypeRmModel(key string) error {
 func buildVoxtypeConfig(p voxtypePreset, openaiKey string) string {
 	var b strings.Builder
 	b.WriteString(voxtypeManagedConfigMarker + "\n")
-	b.WriteString("# (ryoku-hub voxtype); hand edits are overwritten when you change it there.\n")
+	b.WriteString("# (omarchy-settings-hub voxtype); hand edits are overwritten when you change it there.\n")
 	b.WriteString("# The shell owns Super+` and the pill mic-wave, so the built-in hotkey is off.\n")
-	fmt.Fprintf(&b, "# ryoku-preset: %s\n\n", p.Key)
+	fmt.Fprintf(&b, "# omarchy-settings-preset: %s\n\n", p.Key)
 	b.WriteString("state_file = \"auto\"\n\n")
 	b.WriteString("[hotkey]\nenabled = false\n\n")
 	duration := 60
@@ -366,7 +366,7 @@ func buildVoxtypeConfig(p voxtypePreset, openaiKey string) string {
 	}
 	b.WriteString("\n[output]\nmode = \"type\"\nfallback_to_clipboard = true\ntype_delay_ms = 1\n\n")
 	b.WriteString("[output.notification]\non_recording_start = false\non_recording_stop = false\non_transcription = false\n\n")
-	// the pill's mic wave is the indicator; keep Voxtype's own OSD off (Ryoku does
+	// the pill's mic wave is the indicator; keep Voxtype's own OSD off (Omarchy Settings does
 	// not ship gtk4-layer-shell, which the OSD would need).
 	b.WriteString("[osd]\nenabled = false\n")
 	return b.String()
@@ -380,7 +380,7 @@ func migrateVoxtypeOnDemandLoading() (bool, error) {
 	}
 	text := string(b)
 	if !strings.Contains(text, voxtypeManagedConfigMarker) ||
-		!strings.Contains(text, "# ryoku-preset:") ||
+		!strings.Contains(text, "# omarchy-settings-preset:") ||
 		hasVoxtypeOnDemandSetting(text) {
 		return false, nil
 	}
@@ -435,10 +435,10 @@ func onPath(bin string) bool {
 }
 
 func voxtypePackageAvailability() (bool, string) {
-	if exec.Command("ryoku-host", "pkg", "available", "--aur", voxtypePackage).Run() == nil {
+	if exec.Command("omarchy-settings-host", "pkg", "available", "--aur", voxtypePackage).Run() == nil {
 		return true, ""
 	}
-	out, err := exec.Command("ryoku-host", "pkg", "why", voxtypePackage).Output()
+	out, err := exec.Command("omarchy-settings-host", "pkg", "why", voxtypePackage).Output()
 	if err != nil {
 		return false, ""
 	}
@@ -447,7 +447,7 @@ func voxtypePackageAvailability() (bool, string) {
 }
 
 func hostUsesSystemd() bool {
-	out, err := exec.Command("ryoku-host", "init").Output()
+	out, err := exec.Command("omarchy-settings-host", "init").Output()
 	return err == nil && strings.TrimSpace(string(out)) == "systemd"
 }
 
@@ -503,7 +503,7 @@ func extractConfigString(configText, key string) string {
 }
 
 func userService(args ...string) error {
-	return exec.Command("ryoku-host", append([]string{"svc", "--user"}, args...)...).Run()
+	return exec.Command("omarchy-settings-host", append([]string{"svc", "--user"}, args...)...).Run()
 }
 
 func voxtypeServiceEnabled() bool {
@@ -524,8 +524,8 @@ func ensureVoxtypeUnit() {
 	if !fileExists(voxtypeUnitPath()) {
 		_ = exec.Command("voxtype", "setup", "systemd").Run()
 	}
-	dropin := filepath.Join(configHome(), "systemd", "user", "voxtype.service.d", "ryoku-resilient.conf")
-	want := "# Ryoku: never give up restarting the daemon; a mic-capture crash-loop\n" +
+	dropin := filepath.Join(configHome(), "systemd", "user", "voxtype.service.d", "omarchy-settings-resilient.conf")
+	want := "# Omarchy Settings: never give up restarting the daemon; a mic-capture crash-loop\n" +
 		"# must not permanently disable dictation.\n" +
 		"[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=always\nRestartSec=2\n"
 	if readFileString(dropin) != want && atomicWrite(dropin, []byte(want), 0o644) == nil {
