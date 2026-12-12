@@ -221,6 +221,47 @@ unlock_set() {
   fi
 }
 
+# ------------------------------------------------------------- user themes
+#
+# A theme you can edit is a theme you own: `create` forks one into
+# ~/.config/omarchy/themes/<slug>, the user half of the pair theme_dirs reads.
+# Copied, never symlinked -- an Omarchy update rewrites the shipped copy, and a
+# fork has to survive that. The source is the shipped copy when it exists (it is
+# the complete one), else the user's own, which may already be a hand-made fork.
+theme_create() {
+  local name=${1:-} from=${2:-} slug src dest sys_src usr_src
+  [[ -n $name ]] || die "no theme name given"
+  slug=$(printf '%s' "${name,,}" | tr ' _' '--' | tr -cd 'a-z0-9-')
+  slug=${slug##-}
+  slug=${slug%%-}
+  [[ -n $slug ]] || die "the theme name needs at least one letter or digit"
+  dest="$HOME_DIR/.config/omarchy/themes/$slug"
+  [[ -e $dest ]] && die "a theme named '$slug' already exists"
+
+  if [[ -n $from ]]; then
+    from=$(theme_slug "$from")
+  else
+    from=$(theme_slug "$(capture omarchy-theme-current)")
+  fi
+  [[ -n $from ]] || die "no source theme to copy; name one with --from"
+
+  sys_src="${OMARCHY_PATH:-/usr/share/omarchy}/themes/$from"
+  usr_src="$HOME_DIR/.config/omarchy/themes/$from"
+  if [[ -d $sys_src ]]; then
+    src=$sys_src
+  elif [[ -d $usr_src ]]; then
+    src=$usr_src
+  else
+    die "no theme named '$from'"
+  fi
+
+  mkdir -p "$dest" || die "could not create $dest"
+  cp -a "$src/." "$dest/" || die "could not copy $src"
+  jq -cn --arg name "$(theme_title "$slug")" --arg slug "$slug" \
+    --arg dir "$dest" --arg from "$from" \
+    '{ok: true, name: $name, slug: $slug, dir: $dir, from: $from}'
+}
+
 themes_cmd() {
   local action=${1:-}
   case $action in
@@ -244,6 +285,17 @@ themes_cmd() {
     remove)
       [[ -n ${2:-} ]] || die "no theme given"
       omarchy-theme-remove "$2" >/dev/null 2>&1 || die "could not remove theme '$2'" ;;
+    create)
+      shift || true
+      local cname=${1:-} cfrom=""
+      shift || true
+      while [[ $# -gt 0 ]]; do
+        case $1 in
+          --from) cfrom=${2:-}; shift 2 || shift ;;
+          *) shift ;;
+        esac
+      done
+      theme_create "$cname" "$cfrom" ;;
     unlock-list) unlock_list ;;
     unlock) shift; unlock_set "${1:-}" ;;
     backgrounds) shift || true; themes_backgrounds "${1:-local}" ;;

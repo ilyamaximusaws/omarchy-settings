@@ -80,6 +80,10 @@ func genLua(o Overrides, follow bool) string {
 	if tm := genTameMaximizeOnOpen(o); tm != "" {
 		b.WriteString(tm)
 	}
+	if tb := genFloatingTitlebars(o); tb != "" {
+		b.WriteString(tb)
+		b.WriteString("\n")
+	}
 	for i, r := range o.WindowRules {
 		if rl := genWindowRule(i, r); rl != "" {
 			b.WriteString(rl)
@@ -510,6 +514,23 @@ func genTameMaximizeOnOpen(o Overrides) string {
 	}
 	return fmt.Sprintf("hl.window_rule({ name = %s, match = { class = %s }, suppress_event = %s })\n",
 		luaStr("omarchy-settings-tame-maximize-on-open"), luaStr(".*"), luaStr("maximize"))
+}
+
+// genFloatingTitlebars turns Omarchy's floating-window titlebar off. The
+// omarchy-hyprland-titlebars plugin is loaded and configured for every window
+// by default/hypr/workspace-modes.lua while the defaults load, so this file —
+// required after them — puts the plugin back to its own default of "off", and
+// it draws nothing. Hyprland cannot unload a plugin, so the guard is a runtime
+// check rather than a load-time skip: a box without the plugin keeps working,
+// and the plugin being present but unconfigured is the same state the plugin
+// itself calls off.
+func genFloatingTitlebars(o Overrides) string {
+	if o.Windows.Titlebars {
+		return ""
+	}
+	return "if hl.plugin and hl.plugin.hyprbars then\n" +
+		"  hl.config({ plugin = { hyprbars = { enabled = false } } })\n" +
+		"end\n"
 }
 
 func genWindowRule(i int, r WindowRule) string {

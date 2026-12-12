@@ -173,10 +173,14 @@ Column {
             root.actionError = "";
             root.closeDialogs();
         } else {
-            // pkexec exits 126 when the authentication prompt is dismissed
-            root.actionError = root.parseError(output, exitCode === 126
-                ? I18n.tr("Authentication was cancelled. Nothing was changed.")
-                : I18n.tr("The account change could not be completed."));
+            // pkexec exits 126 when the prompt is dismissed and 127 when it has
+            // nobody to ask (no polkit agent is running in the session).
+            var fallback = I18n.tr("The account change could not be completed.");
+            if (exitCode === 126)
+                fallback = I18n.tr("Authentication was cancelled. Nothing was changed.");
+            else if (exitCode === 127)
+                fallback = I18n.tr("No password dialog could appear: no polkit agent is running in this session. Install one (e.g. hyprpolkitagent) or run the command from a terminal.");
+            root.actionError = root.parseError(output, fallback);
         }
         root.refresh();
     }
@@ -289,7 +293,7 @@ Column {
     }
 
     SettingCard {
-        visible: Host.ready && !root.supported
+        visible: (Host.ready || Host.probeFailed) && !root.supported
         width: parent.width
         title: I18n.tr("USERS")
         kana: "人"
@@ -311,7 +315,7 @@ Column {
     }
 
     SettingCard {
-        visible: !Host.ready
+        visible: !Host.ready && !Host.probeFailed
         width: parent.width
         title: I18n.tr("USERS")
         kana: "人"

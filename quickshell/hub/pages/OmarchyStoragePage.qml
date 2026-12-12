@@ -14,7 +14,7 @@ Item {
     id: pg
     property var hub
     readonly property bool fullBleed: true
-    readonly property string ctl: "/home/admin/.local/bin/omarchy-control-ctl"
+    readonly property string ctl: (Quickshell.env("XDG_BIN_HOME") || Quickshell.env("HOME") + "/.local/bin") + "/omarchy-control-ctl"
 
     property string activeTab: "storage" // "storage" | "processes"
     property string procView: "cpu" // "cpu" | "memory" | "tree"

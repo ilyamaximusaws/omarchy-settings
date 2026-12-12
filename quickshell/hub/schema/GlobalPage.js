@@ -56,42 +56,27 @@ var rows = [
     }, {
         "tab": "Region & fonts",
         "group": "FONT",
-        "key": "fontFamily",
-        "label": "System font",
-        "desc": "The proportional face used by the shell and apps.",
-        "ctl": "pick",
-        "src": "shell",
-        "opts": []
-    }, {
-        "tab": "Region & fonts",
-        "group": "FONT",
         "key": "terminalFontFamily",
         "label": "Terminal font",
-        "desc": "The monospace face used by terminals and code.",
+        "desc": "The monospace face used by terminals and code. Omarchy writes the pick into fontconfig and every terminal config, so it lands everywhere at once.",
         "ctl": "pick",
         "src": "shell",
         "opts": []
     }, {
+        // Omarchy has one text-size knob, in pixels: it drives the shell base
+        // size, the GTK scale factor and the terminal point size together. The
+        // ported schema exposed that single knob twice (points, and an
+        // "interface scale" percentage) plus a proportional face Omarchy ships
+        // with the theme and cannot set, so this page offers the real one.
         "tab": "Region & fonts",
         "group": "FONT",
         "key": "fontSize",
         "label": "Font size",
-        "desc": "Base text size in points for apps and the terminal.",
+        "desc": "Omarchy's text size, in pixels: the shell, apps and terminals scale together.",
         "ctl": "step",
         "src": "shell",
-        "lo": 8,
-        "hi": 24,
-        "unit": " pt"
-    }, {
-        "tab": "Region & fonts",
-        "group": "FONT",
-        "key": "fontScale",
-        "label": "Interface scale",
-        "desc": "Scales the shell surfaces and popouts together.",
-        "ctl": "slid",
-        "src": "shell",
-        "lo": 0.8,
-        "hi": 1.5,
-        "pct": true
+        "lo": 9,
+        "hi": 20,
+        "unit": " px"
     }
 ];

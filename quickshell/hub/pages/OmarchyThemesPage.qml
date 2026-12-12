@@ -15,7 +15,7 @@ Item {
     property var hub
     readonly property bool fullBleed: true
 
-    readonly property string ctl: "/home/admin/.local/bin/omarchy-control-ctl"
+    readonly property string ctl: (Quickshell.env("XDG_BIN_HOME") || Quickshell.env("HOME") + "/.local/bin") + "/omarchy-control-ctl"
     property string activeTab: "themes" // "themes" | "wallpapers" | "online" | "branding"
 
     property var themes: []
@@ -27,6 +27,10 @@ Item {
 
     property bool installOpen: false
     property string installUrl: ""
+    // "New theme" forks the theme in use into the user's own library, where it
+    // outlives a theme update: the shipped copy is never edited in place.
+    property bool createOpen: false
+    property string createName: ""
     property bool busy: false
     property string statusMsg: ""
 
@@ -321,6 +325,8 @@ Item {
                 pg.statusMsg = "";
                 pg.installOpen = false;
                 pg.installUrl = "";
+                pg.createOpen = false;
+                pg.createName = "";
             }
             pg.reload();
         }
@@ -378,8 +384,21 @@ Item {
                 }
                 Btn {
                     visible: pg.activeTab === "themes"
+                    text: pg.createOpen ? I18n.tr("CANCEL") : I18n.tr("+ NEW THEME")
+                    onAct: {
+                        pg.createOpen = !pg.createOpen;
+                        if (pg.createOpen)
+                            pg.installOpen = false;
+                    }
+                }
+                Btn {
+                    visible: pg.activeTab === "themes"
                     text: pg.installOpen ? I18n.tr("CANCEL") : I18n.tr("+ INSTALL THEME")
-                    onAct: pg.installOpen = !pg.installOpen
+                    onAct: {
+                        pg.installOpen = !pg.installOpen;
+                        if (pg.installOpen)
+                            pg.createOpen = false;
+                    }
                 }
                 Btn {
                     visible: pg.activeTab === "wallpapers"
@@ -471,6 +490,55 @@ Item {
                         armed: pg.installUrl.trim() !== "" && !pg.busy
                         text: pg.busy ? I18n.tr("INSTALLING…") : I18n.tr("INSTALL")
                         onAct: pg.runAction(["install", pg.installUrl.trim()], I18n.tr("Installing theme…"))
+                    }
+                }
+            }
+        }
+
+        // New theme drawer: a name is all a fork needs.
+        Rectangle {
+            width: parent.width
+            visible: pg.createOpen && pg.activeTab === "themes"
+            height: visible ? newCol.implicitHeight + Tokens.s4 * 2 : 0
+            radius: Tokens.radius
+            color: Tokens.tint5
+            border.width: Tokens.border
+            border.color: Tokens.lineStrong
+
+            Column {
+                id: newCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Tokens.s4 }
+                spacing: Tokens.s2
+                Text {
+                    text: I18n.tr("Create a theme of your own")
+                    color: Tokens.ink; font.family: Tokens.ui; font.pixelSize: Tokens.fBody; font.weight: Font.Medium
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: I18n.tr("Copies this theme's colours, wallpapers and previews into ~/.config/omarchy/themes, where you own them: edit the copy and an Omarchy update will never overwrite it.")
+                    color: Tokens.inkDim; font.family: Tokens.ui; font.pixelSize: Tokens.fTiny
+                }
+                Row {
+                    width: parent.width
+                    spacing: Tokens.s2
+                    Field {
+                        width: parent.width - newGo.width - Tokens.s2
+                        tabular: true
+                        placeholder: I18n.tr("Theme name")
+                        text: pg.createName
+                        onEdited: v => pg.createName = v
+                        onAccepted: {
+                            if (pg.createName.trim() !== "")
+                                pg.runAction(["create", pg.createName.trim()], I18n.tr("Creating theme…"));
+                        }
+                    }
+                    Btn {
+                        id: newGo
+                        primary: true
+                        armed: pg.createName.trim() !== "" && !pg.busy
+                        text: pg.busy ? I18n.tr("CREATING…") : I18n.tr("CREATE")
+                        onAct: pg.runAction(["create", pg.createName.trim()], I18n.tr("Creating theme…"))
                     }
                 }
             }

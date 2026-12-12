@@ -167,6 +167,33 @@ func TestGenAppOverrideTranslucentBlur(t *testing.T) {
 	}
 }
 
+// The floating-window titlebar is Omarchy's own switch and it ships on: the
+// generated overlay must stay silent at the default, and when the user turns it
+// off it must guard the plugin so a box without omarchy-hyprland-titlebars
+// still loads a clean config.
+func TestFloatingTitlebarsOnByDefaultAndOffOnlyWhenSwitched(t *testing.T) {
+	if !defaultOverrides().Windows.Titlebars {
+		t.Fatal("floating titlebars must default on")
+	}
+	if !bytes.Contains(schemaRows, []byte(`"desktop.windows.titlebars"`)) {
+		t.Fatal("schema missing the floating titlebars switch")
+	}
+	if cfg := genLua(defaultOverrides(), false); strings.Contains(cfg, "plugin = { hyprbars") {
+		t.Fatalf("default settings.lua must not touch the titlebar plugin:\n%s", cfg)
+	}
+	off := defaultOverrides()
+	off.Windows.Titlebars = false
+	cfg := genLua(off, false)
+	for _, want := range []string{
+		"if hl.plugin and hl.plugin.hyprbars then",
+		"hl.config({ plugin = { hyprbars = { enabled = false } } })",
+	} {
+		if !strings.Contains(cfg, want) {
+			t.Fatalf("titlebars off missing %q from settings.lua:\n%s", want, cfg)
+		}
+	}
+}
+
 // Automatic HDR stays opt-in because a fullscreen browser can make some
 // DisplayPort panels lose signal during the mode switch. The base module owns
 // the safe default, while the generated user overlay must still be able to

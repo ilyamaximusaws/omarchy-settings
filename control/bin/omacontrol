@@ -117,7 +117,7 @@ usage:
                  | mute output|input on|off|toggle
   omacontrol power state | power watch | profile ac|battery <power-saver|balanced|performance>
   omacontrol bluetooth state | power on|off | scan | poll | pair|connect|disconnect|forget <address>
-  omacontrol theme list | backgrounds | bg <path>
+  omacontrol theme list | backgrounds | bg <path> | create <name> [--from <theme>]
   omacontrol wifi list | rescan | poll | link | publicip | speedtest | connect <ssid> [password] | disconnect | forget <ssid>
                  | radio on|off | band auto|2.4|5|6
   omacontrol disk poll | breakdown | mount|unmount <device> | trim | snapshot | open <path>

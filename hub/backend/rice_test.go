@@ -336,6 +336,10 @@ func TestRiceCapture(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	write := func(p, body string) {
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -397,6 +401,10 @@ func TestRiceApplyMergesAndRestoreReverts(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -475,6 +483,10 @@ func TestThemeAppsRoundTrip(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	origRun, origReload := riceRun, riceReload
@@ -598,6 +610,10 @@ func TestCaptureAllLayersAndTouches(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	writeDesktopStore(t, `{"appearance":{"rounding":0},"keybinds":[{"keys":"SUPER + T","action":"exec","value":"kitty"}],"windowRules":[{"class":"Spotify","action":"float"}],"input":[]}`)
 	if err := os.WriteFile(themeStatePath(), []byte(`{"followWallpaper":true}`), 0o644); err != nil {
 		t.Fatal(err)
@@ -638,6 +654,10 @@ func TestSquareShellAndKeybindRoundTrip(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	origRun, origReload := riceRun, riceReload
@@ -787,6 +807,10 @@ func TestApplyNewStoresBrandAndVideoWall(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	var calls []string
 	origRun, origReload := riceRun, riceReload
 	riceRun = func(name string, args ...string) error {
@@ -885,6 +909,10 @@ func TestSetWallVideoAndImport(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	w := func(p, body string) {
@@ -1054,6 +1082,10 @@ func TestCaptureBundlesReloadCover(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	cover := filepath.Join(dir, "cover.gif")
 	if err := os.WriteFile(cover, []byte("GIF89a"), 0o644); err != nil {
 		t.Fatal(err)
@@ -1099,6 +1131,10 @@ func TestRehydrateReloadCoverAsset(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	riceDir := filepath.Join(dir, "rice")
@@ -1159,6 +1195,10 @@ func TestRiceCaptureCarriesEveryVisualStore(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	write := func(p, body string) {
@@ -1316,6 +1356,10 @@ func TestRiceCaptureCarriesTheDesktopAsShown(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	store := `{"clockEnabled":true,"clockX":10,"weatherEnabled":false,"weatherX":5,
 	  "monitors":{"eDP-1":{"clockEnabled":false,"weatherEnabled":true,"weatherX":900}}}`
 	if err := os.WriteFile(widgetsStorePath(), []byte(store), 0o644); err != nil {
@@ -1360,6 +1404,10 @@ func TestRiceApplyLeavesExactlyItsWidgets(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
 	t.Setenv("HOME", dir)
 	if err := os.MkdirAll(filepath.Join(dir, "omarchy-settings"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// shell.json lives in omarchy's own config dir, which a fresh HOME lacks.
+	if err := os.MkdirAll(filepath.Join(dir, "omarchy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	origRun, origReload := riceRun, riceReload

@@ -189,7 +189,7 @@ func TestShimaFamilyWriteRejectsInvalidAndManagedFiles(t *testing.T) {
 func TestShimaWindowCleanupIsScopedToRuntimeAndToken(t *testing.T) {
 	token := "/run/user/1000/owned-ready"
 	root := "/nix/store/example-inir/share/quickshell/inir"
-	env := "HOME=/home/user\x00RYOKU_SHIMA_READY_FILE=" + token + "\x00"
+	env := "HOME=/home/user\x00OMARCHY_SETTINGS_SHIMA_READY_FILE=" + token + "\x00"
 	cases := []struct {
 		argv []string
 		env  string

@@ -16,7 +16,7 @@ Item {
     property var hub
     readonly property bool fullBleed: true
 
-    readonly property string ctl: "/home/admin/.local/bin/omarchy-control-ctl"
+    readonly property string ctl: (Quickshell.env("XDG_BIN_HOME") || Quickshell.env("HOME") + "/.local/bin") + "/omarchy-control-ctl"
     property string activeTab: "pending" // "pending" | "history" | "installed" | "pacnew"
     property string searchQuery: ""
 

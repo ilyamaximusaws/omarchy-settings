@@ -3,9 +3,16 @@ export PATH="$HOME/.local/bin:$PATH"
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+# The daemon's process name is longer than the 15 characters a bare `pgrep -x`
+# and `pkill -x` match, so both silently matched nothing: every launch spawned a
+# second daemon, and the one it spawned outlived the window because the cleanup
+# never fired. Match the full command line instead, anchored on the verb, so the
+# wrapper itself and `omarchy-settings-shell <cmd>` one-shots are not caught.
+DAEMON_CMD="omarchy-settings-shell daemon$"
+
 run_hub_ui() {
   local started_daemon=0
-  if ! pgrep -x "omarchy-settings-shell" >/dev/null 2>&1; then
+  if ! pgrep -f "$DAEMON_CMD" >/dev/null 2>&1; then
     "$HOME/.local/bin/omarchy-settings-shell" daemon >/dev/null 2>&1 &
     started_daemon=1
     for _ in {1..30}; do
@@ -13,7 +20,8 @@ run_hub_ui() {
       sleep 0.02
     done
   fi
-  trap 'if [[ "$started_daemon" -eq 1 ]]; then pkill -x "omarchy-settings-shell" 2>/dev/null || true; pkill -f "omarchy-settings-wm-hyprland watch" 2>/dev/null || true; fi' EXIT
+  # Settings closed means settings gone: nothing here is a background service.
+  trap 'if [[ "$started_daemon" -eq 1 ]]; then pkill -f "$DAEMON_CMD" 2>/dev/null || true; pkill -f "omarchy-settings-wm-hyprland watch" 2>/dev/null || true; fi' EXIT
   quickshell -c hub
 }
 
@@ -33,14 +41,14 @@ if [[ $# -gt 0 ]]; then
       if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
         qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
       fi
-      pkill -x "omarchy-settings-shell" 2>/dev/null || true
+      pkill -f "$DAEMON_CMD" 2>/dev/null || true
       pkill -f "omarchy-settings-wm-hyprland watch" 2>/dev/null || true
       exit 0
       ;;
     --toggle)
       if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
         qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
-        pkill -x "omarchy-settings-shell" 2>/dev/null || true
+        pkill -f "$DAEMON_CMD" 2>/dev/null || true
         pkill -f "omarchy-settings-wm-hyprland watch" 2>/dev/null || true
         exit 0
       fi
@@ -55,7 +63,7 @@ fi
 
 if pgrep -f "quickshell -c hub" >/dev/null 2>&1; then
   qs -c hub ipc call hub close >/dev/null 2>&1 || pkill -f "quickshell -c hub"
-  pkill -x "omarchy-settings-shell" 2>/dev/null || true
+  pkill -f "$DAEMON_CMD" 2>/dev/null || true
   pkill -f "omarchy-settings-wm-hyprland watch" 2>/dev/null || true
   exit 0
 fi

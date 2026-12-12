@@ -8,6 +8,11 @@ Singleton {
     id: root
 
     property bool ready: false
+    // Set when the host backend could not be run or answered with something
+    // that is not the capability document. Without it a missing or broken
+    // binary leaves the UI waiting on "checking…" forever.
+    property bool probeFailed: false
+    property string probeError: ""
     property string packageManager: ""
     property string init: ""
     property var snapshots: ({ "supported": false, "reason": "" })
@@ -39,6 +44,8 @@ Singleton {
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
+                probeFailed = false;
+                probeError = "";
                 try {
                     const value = JSON.parse(text);
                     root.packageManager = String(value.packageManager || "");
@@ -48,9 +55,27 @@ Singleton {
                     root.users = value.users || ({ "supported": false, "reason": "" });
                     root.ready = root.packageManager !== "" && root.init !== "";
                 } catch (e) {
-                    root.ready = false;
+                    root.failProbe();
                 }
             }
         }
+        onExited: (code) => {
+            if (code !== 0 && !root.ready)
+                root.failProbe();
+        }
+    }
+
+    function failProbe() {
+        const reason = probeError !== ""
+            ? probeError
+            : "The Omarchy Settings host backend did not answer: omarchy-settings-host is missing or failed to run.";
+        probeFailed = true;
+        probeError = reason;
+        ready = false;
+        packageManager = "";
+        init = "";
+        snapshots = ({ "supported": false, "reason": reason });
+        aur = ({ "supported": false, "reason": reason });
+        users = ({ "supported": false, "reason": reason });
     }
 }

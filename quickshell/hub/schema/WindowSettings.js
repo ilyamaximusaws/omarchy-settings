@@ -61,6 +61,14 @@ var rows = [{
     },{
         "tab": "Layout",
         "group": "BEHAVIOUR",
+        "key": "desktop.windows.titlebars",
+        "label": "Titlebars on floating windows",
+        "desc": "Draw the titlebar with close, tile, maximise and minimise buttons on floating windows",
+        "ctl": "sw",
+        "src": "desktop.json"
+    },{
+        "tab": "Layout",
+        "group": "BEHAVIOUR",
         "key": "desktop.windows.tameMaximizeOnOpen",
         "label": "Tame apps that open maximised",
         "desc": "Open maximised apps as a windowed tile inside your gaps",

@@ -16,8 +16,10 @@ func TestThemeCatalogProjection(t *testing.T) {
 	// deterministic: user cards append after the built-ins (usertheme.go).
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	cat := themeCatalog()
-	if len(cat) != len(themeCatalogNames)+2 {
-		t.Fatalf("catalog has %d cards, want %d", len(cat), len(themeCatalogNames)+2)
+	// A real Omarchy desktop appends its installed themes after the built-ins, so
+	// the built-in block is a floor, not the whole catalog.
+	if len(cat) < len(themeCatalogNames)+2 {
+		t.Fatalf("catalog has %d cards, want at least %d", len(cat), len(themeCatalogNames)+2)
 	}
 
 	// The two dynamic variants lead, carry a glyph, and no swatches.
@@ -83,8 +85,8 @@ func TestThemeCatalogJSONValid(t *testing.T) {
 	if err := json.Unmarshal([]byte(themeCatalogJSON()), &cards); err != nil {
 		t.Fatalf("theme catalog JSON does not round-trip: %v", err)
 	}
-	if len(cards) != len(themeCatalogNames)+2 {
-		t.Fatalf("round-tripped %d cards, want %d", len(cards), len(themeCatalogNames)+2)
+	if len(cards) < len(themeCatalogNames)+2 {
+		t.Fatalf("round-tripped %d cards, want at least %d", len(cards), len(themeCatalogNames)+2)
 	}
 }
 

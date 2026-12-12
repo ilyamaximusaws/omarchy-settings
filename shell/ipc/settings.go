@@ -1172,6 +1172,7 @@ func loadSettingsFile(path string) (map[string]any, *settings, time.Time) {
 			// omarchy-shell, so a missing file is served as defaults, never
 			// created with this app's schema.
 			seedSettingsFromOmarchy(raw, def)
+			omarchyOverlayFontSettings(raw)
 			var mt time.Time
 			if fi, e := os.Stat(path); e == nil {
 				mt = fi.ModTime()
@@ -1210,6 +1211,7 @@ func loadSettingsFile(path string) (map[string]any, *settings, time.Time) {
 	}
 	writeContract(raw, cur)
 	resolveThemePalette(raw, cur.Theme.Theme)
+	omarchyOverlayFontSettings(raw)
 	return raw, cur, mtime
 }
 func loadSettingsPatchBase(path string, fallback map[string]any) (map[string]any, *settings, error) {
@@ -1338,6 +1340,23 @@ func (s *settingsStore) patch(path string, value json.RawMessage) error {
 	}
 	if len(value) == 0 {
 		return fmt.Errorf("missing value")
+	}
+
+	// Typography is not this file's to keep in an Omarchy session: the desktop
+	// owns it through its own commands, so a font edit goes there and the frame
+	// is republished from what actually landed.
+	if isOmarchySession() {
+		if handled, err := omarchyFontPatch(path, value); handled {
+			if err != nil {
+				return err
+			}
+			s.mu.Lock()
+			omarchyOverlayFontSettings(s.raw)
+			frame := s.frameLocked()
+			s.mu.Unlock()
+			s.notify(frame)
+			return nil
+		}
 	}
 
 	s.mu.Lock()
@@ -1711,6 +1730,37 @@ func (s *settingsStore) watch(quit <-chan struct{}, ready chan struct{}) {
 	}
 }
 
+// watchFontOwner republishes when the desktop's own text size changes behind
+// this app (a keybind, `omarchy display text size`, another settings surface).
+// Omarchy keeps that number in shell.toml, not in shell.json, so the settings
+// watch above cannot see it; one stat every two seconds is cheaper than a
+// second inotify loop and cannot miss a replaced file.
+func (s *settingsStore) watchFontOwner() {
+	last, ok := omarchyTextSizePx()
+	if !ok {
+		return
+	}
+	lastPx := last
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		px, ok := omarchyTextSizePx()
+		if !ok || px == lastPx {
+			continue
+		}
+		lastPx = px
+		s.mu.Lock()
+		if s.raw == nil {
+			s.mu.Unlock()
+			continue
+		}
+		omarchyOverlayFontSettings(s.raw)
+		frame := s.frameLocked()
+		s.mu.Unlock()
+		s.notify(frame)
+	}
+}
+
 // startSettings brings the settings topic and its calls up: the daemon becomes
 // the sole writer of shell.json, publishing the current file and re-publishing on
 // every patch, reset, or external edit.
@@ -1726,6 +1776,9 @@ func (d *daemon) startSettings() {
 		if err := store.reconcileNomarchyStartup(); err != nil {
 			log.Printf("omarchy-settings-shell: reconcile Nomarchy at startup: %v", err)
 		}
+	}
+	if isOmarchySession() {
+		go store.watchFontOwner()
 	}
 	d.settings = store
 	t := d.registerTopic("settings")

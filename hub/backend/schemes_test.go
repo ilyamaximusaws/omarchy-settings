@@ -59,7 +59,8 @@ func TestApplyOmThemeUsesOmFrameBarLook(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "cache"))
 	t.Setenv("PATH", "")
 
-	shellPath := filepath.Join(dir, "config", "omarchy-settings", "shell.json")
+	// shell.json lives in omarchy's own config dir, not this app's.
+	shellPath := filepath.Join(dir, "config", "omarchy", "shell.json")
 	if err := os.MkdirAll(filepath.Dir(shellPath), 0o755); err != nil {
 		t.Fatal(err)
 	}

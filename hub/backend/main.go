@@ -212,6 +212,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop save|preview <json>")
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop restore")
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop set-rebind <default> <chosen>")
+	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop set-titlebars on|off")
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop plugins list")
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop plugins rebuild [--all|--stale] [--checkout <dir>] [<id>...]")
 	fmt.Fprintln(os.Stderr, "  omarchy-settings-hub desktop plugins add [--inspect] <git-url> [<plugin>...]")

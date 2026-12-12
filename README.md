@@ -1,6 +1,6 @@
 # Omarchy Settings
 
-Единый нативный центр управления **Omarchy** на базе Quickshell + Go (`omarchy-settings-hub`, `omarchy-settings-wm-hyprland`, `omagen`), адаптированный под архитектуру Omarchy (`~/.config/omarchy/shell.json`, Lua-конфиги Hyprland `~/.config/hypr/*.lua`, `omarchy-theme-set`, плагины шелла).
+Единый нативный центр управления **Omarchy** на базе Quickshell + Go (`omarchy-settings-hub`, `omarchy-settings-host`, `omarchy-settings-wm-hyprland`, `omagen`), адаптированный под архитектуру Omarchy (`~/.config/omarchy/shell.json`, Lua-конфиги Hyprland `~/.config/hypr/*.lua`, `omarchy-theme-set`, плагины шелла).
 
 Не висит в фоне (**0 МБ RAM в простое**): запускается по требованию (`Super + ,` или из меню приложений) и полностью выгружается при закрытии окна.
 
@@ -61,7 +61,7 @@ chmod +x install.sh uninstall.sh
 ```
 
 Скрипт `install.sh` автоматически:
-1. Компилирует из Go-исходников бинарники `omarchy-settings-hub`, `omarchy-settings-wm-hyprland`, `omarchy-settings-shell` и `omagen` в `~/.local/bin/`.
+1. Компилирует из Go-исходников бинарники `omarchy-settings-hub`, `omarchy-settings-host`, `omarchy-settings-wm-hyprland`, `omarchy-settings-shell` и `omagen` в `~/.local/bin/`.
 2. Устанавливает QML-интерфейс в `~/.config/quickshell/hub/` и библиотеку управления в `~/.local/share/omarchy-settings/control/`.
 3. Устанавливает CLI-инструменты (`omarchy-settings`, `omarchy-control-ctl`, `omarchy-plugins-ctl`, `omarchy-theme-generate`, `omarchy-wallpapers-online`, `omarchy-settings-test`) в `~/.local/bin/`.
 4. Устанавливает хуки автоматической синхронизации палитры и шрифтов в `~/.config/omarchy/hooks/{theme-set.d,font-set.d,post-update.d}/` и ярлык приложения в `~/.local/share/applications/omarchy-settings-hub.desktop`.
@@ -73,6 +73,22 @@ chmod +x install.sh uninstall.sh
 ```lua
 hl.bind("SUPER, comma", "Omarchy Settings", hl.dsp.exec("omarchy-settings"))
 ```
+
+### 4. Управление аккаунтами (`polkit`-агент)
+
+Вкладка **General → Users** читает аккаунты через `omarchy-settings-host` (без root), а изменения (добавить, роль, права, пароль, лимит, удалить) отправляет через `pkexec omarchy-settings-host users …`. `pkexec` не может показать запрос пароля сам: в сессии должен работать агент polkit, иначе вызов просто висит без окна.
+
+```bash
+sudo pacman -S hyprpolkitagent
+```
+
+и автозапуск агента (пакет ставит пользовательский unit):
+
+```bash
+systemctl --user enable --now hyprpolkitagent
+```
+
+Проверить, что агент поднялся: `pgrep -af polkit` должен показать `hyprpolkitagent`, а `timeout 5 pkexec true` завершиться кодом 0 (или спросить пароль), а не висеть.
 
 ---
 

@@ -53,6 +53,16 @@
   },
   {
     "tab": "Layout",
+    "group": "BEHAVIOUR",
+    "key": "desktop.windows.titlebars",
+    "label": "Titlebars on floating windows",
+    "desc": "Draw the titlebar with close, tile, maximise and minimise buttons on floating windows",
+    "ctl": "sw",
+    "src": "desktop.json",
+    "page": "windowmanager"
+  },
+  {
+    "tab": "Layout",
     "group": "TILING",
     "key": "wm.hyprland.plugins.hyprscrolling.columnWidth",
     "label": "Column width",

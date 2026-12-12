@@ -23,6 +23,7 @@ import (
 //	desktop save|preview <json>         persist or preview the store
 //	desktop restore                     restore the saved store live
 //	desktop set-rebind <default> <pick> patch one keybind remap
+//	desktop set-titlebars on|off      the floating-window titlebar switch
 //	desktop cursors|icons|layouts       enumerate installed choices
 //	desktop icon-theme                  print the applied icon theme
 //	desktop icon-theme set <theme>      validate, remember and apply a theme
@@ -116,6 +117,11 @@ func runDesktop(args []string) error {
 			chosen = args[2]
 		}
 		return setRebind(args[1], chosen)
+	case "set-titlebars":
+		if len(args) < 2 {
+			return fmt.Errorf("desktop set-titlebars needs on|off")
+		}
+		return setTitlebars(args[1])
 	case "plugins":
 		return pluginsDesktop(args[1:])
 	case "cursors":
@@ -361,6 +367,33 @@ func setRebind(def, chosen string) error {
 		} else {
 			d["keybindRebinds"] = rb
 		}
+		m["desktop"] = d
+		if err := atomicWrite(desktopStorePath(), mustJSON(m), 0o644); err != nil {
+			return err
+		}
+		return applyDesktop()
+	})
+}
+
+// setTitlebars flips the floating-window titlebar switch from a shell command —
+// the SUPER + ALT + T hotkey — without becoming a second writer of the store:
+// patch the one key under the file lock, then apply, exactly like setRebind.
+func setTitlebars(arg string) error {
+	var on bool
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "on", "true":
+		on = true
+	case "off", "false":
+		on = false
+	default:
+		return fmt.Errorf("desktop set-titlebars needs on|off, got %q", arg)
+	}
+	return withDesktopLock(func() error {
+		m := readJSONMap(desktopStorePath())
+		d := childMap(m, "desktop")
+		w := childMap(d, "windows")
+		w["titlebars"] = on
+		d["windows"] = w
 		m["desktop"] = d
 		if err := atomicWrite(desktopStorePath(), mustJSON(m), 0o644); err != nil {
 			return err

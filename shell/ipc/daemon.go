@@ -129,6 +129,9 @@ type daemon struct {
 	sunSig       chan struct{} // wakes the sun-mode worker on knob/window changes
 	quit         chan struct{}
 	closed       bool
+	clientMu     sync.Mutex
+	clients      int // live connections; the settings UI holds several at once
+	clientSeen   bool
 	ln           net.Listener
 	lock         *os.File    // exclusive single-daemon guard, held until exit
 	lockQuiesced atomic.Bool // rejects new lock launches during generation cutover
@@ -357,7 +360,54 @@ func runDaemon() error {
 				continue
 			}
 		}
-		go d.handle(conn)
+		go d.serveConn(conn)
+	}
+}
+
+// serveConn is handle() plus the connection accounting idleExit() needs.
+func (d *daemon) serveConn(conn net.Conn) {
+	d.clientMu.Lock()
+	d.clients++
+	d.clientSeen = true
+	d.clientMu.Unlock()
+	defer func() {
+		d.clientMu.Lock()
+		d.clients--
+		d.clientMu.Unlock()
+	}()
+	d.handle(conn)
+}
+
+// liveClients reports whether anything is still talking to the daemon.
+func (d *daemon) liveClients() int {
+	d.clientMu.Lock()
+	defer d.clientMu.Unlock()
+	return d.clients
+}
+
+// idleExit ends the daemon once its last client has gone. In an Omarchy session
+// this process exists only to serve the settings UI -- the desktop's own bar and
+// shell are separate -- so a daemon left behind after the window closes is RAM
+// the user cannot see, cannot use and cannot close. It waits out a grace window
+// first, because the UI drops and re-opens its sockets while it settles (and a
+// one-shot `omarchy-settings-shell ...` call leaves a gap between calls).
+func (d *daemon) idleExit() {
+	const grace = 10 * time.Second
+	for {
+		timer := time.NewTimer(grace)
+		select {
+		case <-d.quit:
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+		d.clientMu.Lock()
+		idle := d.clients <= 0 && d.clientSeen
+		d.clientMu.Unlock()
+		if idle {
+			d.signalQuit()
+			return
+		}
 	}
 }
 
@@ -471,6 +521,7 @@ func (d *daemon) bootstrap() {
 		d.scheduleTheme()
 		go d.watchMatugenKnobs()
 		d.startWM()
+		go d.idleExit()
 		return
 	}
 	d.startSettings()

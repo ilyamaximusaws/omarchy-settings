@@ -141,8 +141,12 @@ type EnvVar struct {
 // Windows is the neutral window-behaviour block. TameMaximizeOnOpen keeps a
 // window an app opens maximised inside the gaps instead of edge to edge;
 // Hyprland does it by refusing the client's maximise request outright.
+// Titlebars draws Omarchy's floating-window titlebar, the omarchy-hyprland-
+// titlebars plugin that default/hypr/workspace-modes.lua configures. Both
+// default to how Omarchy ships.
 type Windows struct {
 	TameMaximizeOnOpen bool `json:"tameMaximizeOnOpen"`
+	Titlebars          bool `json:"titlebars"`
 }
 
 // SettingsWindow is the provider-owned size of the Hub window. Full keeps the
@@ -412,7 +416,7 @@ func defaultOverrides() Overrides {
 			SwipeInvert: true, SwipeCreateNew: true, SwipeDistance: 300,
 		},
 		Cursor:         Cursor{Theme: "Bibata-Modern-Ice", Size: 24, InactiveTimeout: 0, HideOnKeyPress: false},
-		Windows:        Windows{TameMaximizeOnOpen: true},
+		Windows:        Windows{TameMaximizeOnOpen: true, Titlebars: true},
 		SettingsWindow: SettingsWindow{Mode: "full", Width: 0.5, Height: 0.5},
 		Env:            []EnvVar{},
 		WindowRules:    []WindowRule{},
@@ -434,6 +438,11 @@ func defaultOverrides() Overrides {
 		},
 	}
 	applyOmarchyBaseline(&out)
+	// Titlebars is a switch of Omarchy's own, not a compositor option the
+	// baseline probe can read: a baseline cached before the field existed
+	// decodes it as false, which would quietly flip the shipped default off on
+	// every Omarchy host. The user's store still overrides it afterwards.
+	out.Windows.Titlebars = true
 	return out
 }
 

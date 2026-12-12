@@ -758,6 +758,11 @@ func TestMatugenFollows(t *testing.T) {
 	if err := os.MkdirAll(omarchy, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// The selected theme lives in omarchy's own shell.json, not this app's dir.
+	shellConfig := filepath.Join(home, ".config", "omarchy")
+	if err := os.MkdirAll(shellConfig, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		name   string
 		follow bool
@@ -774,7 +779,7 @@ func TestMatugenFollows(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(omarchy, "theme.json"), []byte(fmt.Sprintf(`{"followWallpaper":%v}`, c.follow)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(omarchy, "shell.json"), []byte(fmt.Sprintf(`{"theme":{"theme":%q}}`, c.theme)), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(shellConfig, "shell.json"), []byte(fmt.Sprintf(`{"theme":{"theme":%q}}`, c.theme)), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if got := matugenFollows(); got != c.want {

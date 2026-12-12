@@ -19,7 +19,7 @@ Item {
     property var hub
     property bool subshellsOnly: false
 
-    readonly property string ctl: "/home/admin/.local/bin/omarchy-control-ctl"
+    readonly property string ctl: (Quickshell.env("XDG_BIN_HOME") || Quickshell.env("HOME") + "/.local/bin") + "/omarchy-control-ctl"
     readonly property string spacerId: "omarchy.spacer"
 
     property bool loaded: false

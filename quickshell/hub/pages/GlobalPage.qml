@@ -57,7 +57,11 @@ Item {
 
     Process {
         id: fonts
-        command: ["bash", "-c", "fc-list : family | cut -d, -f1 | sort -u"]
+        // Only the monospace families Omarchy can actually apply: its font
+        // command writes the family into fontconfig's "monospace" bucket and
+        // every terminal config, so offering a proportional face would produce
+        // a pick that quietly cannot land.
+        command: ["bash", "-c", "omarchy-font-list 2>/dev/null || fc-list :spacing=mono family | cut -d, -f1 | sort -u"]
         stdout: StdioCollector {
             id: fontsOut
             onStreamFinished: {

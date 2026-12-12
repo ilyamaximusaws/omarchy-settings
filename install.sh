@@ -27,8 +27,9 @@ done
 
 mkdir -p "$BIN_DIR" "$SHARE_DIR/control" "$QS_DIR" "$APPS_DIR" "$WALLPAPERS_DIR"
 
-echo "==> [2/6] Building Go backends (omarchy-settings-hub, omarchy-settings-wm-hyprland, omarchy-settings-shell, omagen)..."
+echo "==> [2/6] Building Go backends (omarchy-settings-hub, omarchy-settings-host, omarchy-settings-wm-hyprland, omarchy-settings-shell, omagen)..."
 TMPDIR=/tmp go build -C "$REPO_DIR/hub/backend" -o "$BIN_DIR/omarchy-settings-hub" .
+TMPDIR=/tmp go build -C "$REPO_DIR/host/backend" -o "$BIN_DIR/omarchy-settings-host" .
 TMPDIR=/tmp go build -C "$REPO_DIR/wm/hyprland" -o "$BIN_DIR/omarchy-settings-wm-hyprland" .
 TMPDIR=/tmp go build -C "$REPO_DIR/shell/ipc" -o "$BIN_DIR/omarchy-settings-shell" .
 TMPDIR=/tmp go build -C "$REPO_DIR/omagen" -o "$BIN_DIR/omagen" ./cmd/omagen
