@@ -433,9 +433,13 @@ func TestRiceApplyMergesAndRestoreReverts(t *testing.T) {
 		t.Fatal(err)
 	}
 	shell := readJSONMap(shellStorePath())
-	frameBars := shell["frameBars"].(map[string]any)
-	if frameBars["style"] != "omarchy-settings-frame" {
-		t.Fatalf("apply did not set frameBars.style: %v", frameBars["style"])
+	// In an Omarchy session shell.json belongs to omarchy-shell, so a rice never
+	// writes its shell look there (see applyRice); only a fuller install does.
+	if !omarchyOwnsShellJSON() {
+		frameBars := shell["frameBars"].(map[string]any)
+		if frameBars["style"] != "omarchy-settings-frame" {
+			t.Fatalf("apply did not set frameBars.style: %v", frameBars["style"])
+		}
 	}
 	if shell["sidebarWidth"] != float64(360) {
 		t.Fatal("apply clobbered a personal sidebar value")
@@ -684,9 +688,11 @@ func TestSquareShellAndKeybindRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	shell := readJSONMap(shellStorePath())
-	for _, k := range []string{"frameRadius", "roundness", "osdRadius"} {
-		if v, ok := shell[k].(float64); !ok || v != 0 {
-			t.Fatalf("square rice did not set shell %s to 0: %v", k, shell[k])
+	if !omarchyOwnsShellJSON() {
+		for _, k := range []string{"frameRadius", "roundness", "osdRadius"} {
+			if v, ok := shell[k].(float64); !ok || v != 0 {
+				t.Fatalf("square rice did not set shell %s to 0: %v", k, shell[k])
+			}
 		}
 	}
 	ap := readHyprSections()["appearance"].(map[string]any)
@@ -719,7 +725,7 @@ func TestCaptureNewStoresDecorsAndLiveWall(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
 	t.Setenv("HOME", dir)
 	t.Setenv("OMARCHY_SETTINGS_SYSTEM_RICES_DIR", t.TempDir())
-	for _, d := range []string{filepath.Join(dir, "omarchy-settings"), filepath.Join(dir, "state"), filepath.Join(dir, "pics")} {
+	for _, d := range []string{filepath.Join(dir, "omarchy-settings"), filepath.Join(dir, "omarchy"), filepath.Join(dir, "state"), filepath.Join(dir, "pics")} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			t.Fatal(err)
 		}

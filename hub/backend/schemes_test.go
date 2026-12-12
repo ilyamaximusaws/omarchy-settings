@@ -53,6 +53,11 @@ func TestSchemeFollowRoundTrips(t *testing.T) {
 }
 
 func TestApplyOmThemeUsesOmFrameBarLook(t *testing.T) {
+	// In an Omarchy session shell.json belongs to omarchy-shell: this app never
+	// writes its own frame schema there, so there is nothing to assert.
+	if omarchyOwnsShellJSON() {
+		t.Skip("shell.json is owned by omarchy-shell in this session")
+	}
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "config"))
