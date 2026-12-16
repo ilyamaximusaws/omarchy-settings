@@ -23,9 +23,9 @@ import "../Combos.js" as Combos
 //     free-text escape hatch. Caps Lock, Swap Alt/Super, Compose and Switch
 //     layouts each own a family of xkb tokens; the family is replaced in place,
 //     everything unrecognised round-trips through Extra options so power users
-//     lose nothing. grpIds carries grp:caps_toggle deliberately (so it is
-//     stripped from Extra options) while the Switch seg never offers it: that
-//     asymmetry is load-bearing and reproduced here on purpose.
+//     lose nothing. grpIds carries grp:caps_toggle (so it is stripped from
+//     Extra options) and the Switch seg offers it as well, so Caps Lock is a
+//     first-class chord beside Alt+Shift and Super+Space.
 //   * Apply system-wide is an out-of-band, privileged `omarchy-settings-host keymap apply`
 //     covering the login screen, the TTYs and the disk passphrase prompt; it
 //     has no draft, no revert, no dirty state, and is gated on the keyboard
@@ -549,8 +549,8 @@ Item {
     readonly property var capsIds: ["caps:escape", "ctrl:nocaps", "caps:swapescape", "caps:none"]
     readonly property var composeIds: ["compose:ralt", "compose:menu"]
     // grp:caps_toggle is a recognised family member (so it is stripped from
-    // Extra options) but is NOT offered by the Switch seg: the asymmetry is
-    // deliberate, so a caps_toggle set elsewhere is not leaked into free text.
+    // Extra options) and the Switch seg offers it, so a Caps Lock switch set
+    // somewhere else round-trips through the seg rather than free text.
     readonly property var grpIds: ["grp:alt_shift_toggle", "grp:win_space_toggle", "grp:caps_toggle"]
     readonly property string swapId: "altwin:swap_alt_win"
 
@@ -630,6 +630,7 @@ Item {
     readonly property var grpMap: [
         { "key": "", "label": I18n.tr("Off") },
         { "key": "grp:alt_shift_toggle", "label": "Alt+Shift" },
+        { "key": "grp:caps_toggle", "label": I18n.tr("Caps Lock") },
         { "key": "grp:win_space_toggle", "label": "Super+Space" }
     ]
     function mapLabel(m, k) {
@@ -1268,6 +1269,8 @@ Item {
                     // win_space_toggle replaces the Space key in every layout
                     cellDesc: pg.pickFrom(pg.grpIds, false) === "grp:win_space_toggle"
                         ? I18n.tr("Super+Space takes over the Space key, so Shift+Space and AltGr+Space type a plain space. Alt+Shift keeps them.")
+                        : pg.pickFrom(pg.grpIds, false) === "grp:caps_toggle"
+                        ? I18n.tr("Caps Lock flips between your two layouts instead of typing capitals. It wins over the Caps Lock remap above.")
                         : I18n.tr("The chord that flips between your two layouts.")
                     ids: pg.grpIds
                     map: pg.grpMap

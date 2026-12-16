@@ -70,6 +70,7 @@ var rows = [
         "opts": [
             "\"\"",
             "grp:alt_shift_toggle",
+            "grp:caps_toggle",
             "grp:win_space_toggle"
         ]
     },
