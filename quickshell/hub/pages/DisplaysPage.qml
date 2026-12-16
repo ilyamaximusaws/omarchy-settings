@@ -908,14 +908,22 @@ Item {
             }
         }
 
+        // The title shares its row with the three layout actions; the actions
+        // keep the right edge and the title wraps in what is left.
         Item {
             id: titleRow
             width: parent.width
-            height: title.implicitHeight
+            height: Math.max(title.implicitHeight, titleActions.implicitHeight)
 
             Text {
                 id: title
-                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                anchors.right: titleActions.left
+                anchors.rightMargin: Tokens.s4
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
                 text: I18n.tr("Displays"); color: Tokens.ink
                 font.family: Tokens.display; font.pixelSize: Tokens.fTitle
             }
@@ -924,6 +932,7 @@ Item {
             // gated on the output-mirroring capability, so it is absent where the
             // compositor cannot clone one output onto another.
             Row {
+                id: titleActions
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.s2
                 Btn { visible: Settings.supports("outputMirror"); text: I18n.tr("MIRROR"); armed: pg.monCount > 1; onAct: pg.mirrorAll() }

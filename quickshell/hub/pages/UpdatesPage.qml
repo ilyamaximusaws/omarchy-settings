@@ -165,18 +165,27 @@ Item {
             }
         }
 
+        // The title shares its line with the page actions: at the Hub's 1120px
+        // window the action row (four buttons here) used to sit on top of it.
         Item {
             width: parent.width
-            height: titleText.implicitHeight
+            height: Math.max(titleText.implicitHeight, titleActions.implicitHeight)
             Text {
                 id: titleText
                 anchors.left: parent.left
+                anchors.right: titleActions.left
+                anchors.rightMargin: Tokens.s4
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
                 text: "Omarchy " + (pg.aboutData.version || "")
                 color: Tokens.ink
                 font.family: Tokens.display
                 font.pixelSize: Tokens.fTitle
             }
             Row {
+                id: titleActions
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.s2

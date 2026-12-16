@@ -443,18 +443,29 @@ Item {
             }
         }
 
+        // The title shares its line with the page actions: at the Hub's
+        // 1120px window (~788px of page) the action row used to sit on top
+        // of the title, so the actions now own the right edge and the title
+        // wraps in what is left.
         Item {
             width: parent.width
-            height: titleText.implicitHeight
+            height: Math.max(titleText.implicitHeight, titleActions.implicitHeight)
             Text {
                 id: titleText
                 anchors.left: parent.left
+                anchors.right: titleActions.left
+                anchors.rightMargin: Tokens.s4
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
                 text: I18n.tr("Shell Plugins")
                 color: Tokens.ink
                 font.family: Tokens.display
                 font.pixelSize: Tokens.fTitle
             }
             Row {
+                id: titleActions
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.s2
