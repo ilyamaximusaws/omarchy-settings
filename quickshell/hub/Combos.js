@@ -228,3 +228,39 @@ function expandFamily(chord) {
         out.push(chord.replace("{n}", "" + (n % 10)));
     return out;
 }
+
+// The row that already holds `chord`, as its label, or "" when the chord is free.
+// A chord can only fire once: when two rows hold it Hyprland keeps both binds and
+// one of them is dead weight, so the page refuses to write the second one. Every
+// row counts — the shipped legend (rebinds applied, families expanded), the
+// switched-off list's leftovers excluded, and the custom rows around `skipIndex`.
+// `defCombo` names the row being moved, which never holds its own target.
+function rebindHolder(categories, rebinds, customRows, disabled, defCombo, chord, skipIndex) {
+    var target = normKeys(chord);
+    if (!target.length)
+        return "";
+    var moving = normKeys(defCombo);
+    categories = categories || [];
+    for (var c = 0; c < categories.length; c++) {
+        var binds = categories[c].binds || [];
+        for (var b = 0; b < binds.length; b++) {
+            var def = binds[b].combo || "";
+            if (disabled && disabled.indexOf(def) >= 0)
+                continue;
+            if (moving.length && normKeys(def) === moving)
+                continue;
+            var chords = expandFamily(effectiveCombo(rebinds, def));
+            for (var e = 0; e < chords.length; e++)
+                if (normKeys(chords[e]) === target)
+                    return binds[b].label || binds[b].desc || def;
+        }
+    }
+    customRows = customRows || [];
+    for (var i = 0; i < customRows.length; i++) {
+        if (skipIndex !== undefined && skipIndex >= 0 && i === skipIndex)
+            continue;
+        if (normKeys(customRows[i].keys) === target)
+            return "your own custom bind";
+    }
+    return "";
+}

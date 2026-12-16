@@ -37,6 +37,10 @@ Item {
     // gated so the editor empty state does not flash before `hypr get` returns.
     readonly property bool ready: pg.hubReady ? pg.hub.wmLoaded === true : false
     readonly property int dirtyCount: pg.hubReady ? (pg.hub.dirty || 0) : 0
+    // Why the last rebind was refused, shown as a toast over the page and
+    // cleared by the timer: a chord that another row already holds can only
+    // land as a dead second bind, so the write is refused instead.
+    property string rebindError: ""
 
     // the compositor's own hand-edit config path from the provider; empty with
     // no provider so the copy drops the path rather than printing a bare prefix.
@@ -458,8 +462,14 @@ Item {
             return;
         if (combo.length > 0)
             pg.setRebind(combo, chord);
-        else if (i >= 0)
+        else if (i >= 0) {
+            var holder = Combos.rebindHolder(pg.categories, pg.rebinds, pg.customRows, pg.disabledBinds, "", chord, i);
+            if (holder !== "") {
+                pg.refuseRebind(chord, holder);
+                return;
+            }
             pg.patch(i, "keys", chord);
+        }
     }
 
     // never leave the keyboard stranded in the record submap: a hard ceiling
@@ -508,6 +518,14 @@ Item {
     function setRebind(defCombo, chord) {
         if (!pg.hubReady)
             return;
+        // a chord another row holds would land as a dead second bind, and a
+        // shipped row rebound onto the user's own bind is how a Settings edit
+        // ends up silently duplicating hypr/bindings.lua — refuse and say why.
+        if (chord && chord !== defCombo
+            && Combos.rebindHolder(pg.categories, pg.rebinds, pg.customRows, pg.disabledBinds, defCombo, chord, -1) !== "") {
+            pg.refuseRebind(chord, Combos.rebindHolder(pg.categories, pg.rebinds, pg.customRows, pg.disabledBinds, defCombo, chord, -1));
+            return;
+        }
         var cur = pg.hub.hyprVal("desktop.keybindRebinds") || {};
         var m = {};
         for (var k in cur)
@@ -516,7 +534,13 @@ Item {
             delete m[defCombo];
         else
             m[defCombo] = chord;
+        pg.rebindError = "";
         pg.hub.hyprEdit("desktop.keybindRebinds", m);
+    }
+    // the refusal toast: names the chord and the row that already owns it.
+    function refuseRebind(chord, holder) {
+        pg.rebindError = I18n.tr("%1 is already taken by %2").arg(chord).arg(holder);
+        rebindErrorTimer.restart();
     }
     function clearRebind(defCombo) { pg.setRebind(defCombo, ""); }
 
@@ -2310,6 +2334,29 @@ Item {
 
             MouseArea { anchors.fill: parent; z: -1 }
         }
+    }
+
+    // ── refused rebind toast ──
+    // The write is refused (see setRebind), so the page has to say why: the
+    // chord stays unassigned and the row that owns it is named here. It sits on
+    // the footer bar's top edge (bar height 60 + s5 margin) so it never reads
+    // over the Save/Revert buttons.
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 60 + Tokens.s5 + Tokens.s3
+        visible: pg.rebindError.length > 0
+        z: 20
+        text: pg.rebindError
+        color: Tokens.ink
+        font.family: Tokens.ui
+        font.pixelSize: Tokens.fSmall
+        font.weight: Font.Medium
+    }
+    Timer {
+        id: rebindErrorTimer
+        interval: 5000
+        onTriggered: pg.rebindError = ""
     }
 
     // ── shortcut inhibitor: compositor-neutral chord capture ──

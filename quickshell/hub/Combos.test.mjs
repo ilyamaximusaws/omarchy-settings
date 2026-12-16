@@ -39,7 +39,7 @@ const source = fs
 const context = { Qt };
 vm.createContext(context);
 vm.runInContext(source, context);
-const { qtKeyName, chordFrom, isFamilyChord, familyFrom, expandFamily, shippedKeys, normKeys } = context;
+const { qtKeyName, chordFrom, isFamilyChord, familyFrom, expandFamily, shippedKeys, normKeys, rebindHolder } = context;
 
 // A KeyEvent as Quickshell delivers it: key code + a modifier bitmask.
 const ev = (key, ...mods) => ({ key, modifiers: mods.reduce((a, m) => a | m, 0) });
@@ -161,4 +161,51 @@ test("shippedKeys expands a family so a digit custom bind is caught shadowing it
     assert.ok(keys[normKeys("SUPER + 3")], "SUPER + 3 shadows the family");
     assert.ok(keys[normKeys("SUPER + 0")], "the tenth (0) shadows the family");
     assert.ok(!keys["{n}+super"], "the raw {n} placeholder is never a shadow key");
+});
+
+// A legend shaped like the real one: the theme/background rows come from the
+// user's hypr/bindings.lua, the rest are shipped.
+const legend = () => [
+    {
+        name: "Applications",
+        binds: [
+            { combo: "SUPER + CTRL + SPACE", label: "Wallpaper fan picker" },
+            { combo: "SUPER + CTRL + T", label: "Theme deck" },
+            { combo: "SUPER + W", label: "Close window" },
+        ],
+    },
+    { name: "Workspaces", binds: [{ combo: "SUPER + {n}", label: "Workspace" }] },
+];
+
+test("a rebind onto a chord another row holds is refused, naming that row", () => {
+    // the duplicate Settings used to write: Close window moved onto the theme key
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "SUPER + CTRL + T", -1), "Theme deck");
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "super+ctrl+t", -1), "Theme deck");
+    // and onto the wallpaper key, in any modifier order
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "CTRL + SUPER + SPACE", -1), "Wallpaper fan picker");
+});
+
+test("a free chord, the row's own chord and a family's free digit are not refused", () => {
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "SUPER + CTRL + Y", -1), "");
+    // moving a row onto its own chord is a no-op, not a clash
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "SUPER + W", -1), "");
+    // SUPER + 3 is held by the workspace family, SUPER + Q is not
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "SUPER + 3", -1), "Workspace");
+    assert.equal(rebindHolder(legend(), {}, [], [], "SUPER + W", "SUPER + Q", -1), "");
+});
+
+test("switched-off rows do not hold their chord, rebinds move it", () => {
+    // Close window switched off: its chord is free again
+    assert.equal(rebindHolder(legend(), {}, [], ["SUPER + W"], "SUPER + CTRL + T", "SUPER + W", -1), "");
+    // Theme deck rebound to SUPER + CTRL + Y holds the new chord, not the old one
+    const rebinds = { "SUPER + CTRL + T": "SUPER + CTRL + Y" };
+    assert.equal(rebindHolder(legend(), rebinds, [], [], "SUPER + W", "SUPER + CTRL + Y", -1), "Theme deck");
+    assert.equal(rebindHolder(legend(), rebinds, [], [], "SUPER + W", "SUPER + CTRL + T", -1), "");
+});
+
+test("a custom bind holds its chord too, except the row being edited", () => {
+    const rows = [{ keys: "SUPER + CTRL + F5", action: "exec", value: "foot" }];
+    assert.equal(rebindHolder(legend(), {}, rows, [], "SUPER + W", "SUPER + CTRL + F5", -1), "your own custom bind");
+    // editing that very row onto a chord it already holds is not a clash
+    assert.equal(rebindHolder(legend(), {}, rows, [], "", "SUPER + CTRL + F5", 0), "");
 });
